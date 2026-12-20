@@ -42,3 +42,8 @@
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+@media (max-width: 720px) {
+  .pilihan-dimensi { grid-template-columns: 1fr; }
+  .aksi-form .btn { flex: 1 1 140px; }
+  iframe.pratinjau { height: 60vh; }
+}

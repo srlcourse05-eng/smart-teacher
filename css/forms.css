@@ -39,3 +39,12 @@
 .toolbar .cari i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--abu-500); pointer-events: none; }
 .toolbar .cari .input { padding-left: 40px; }
 .toolbar .pilih, .toolbar .input.tanggal { width: auto; flex: 0 0 auto; }
+
+/* ---------- Editor RPM ---------- */
+.pilihan-dimensi { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.centang { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--abu-200); border-radius: 11px; cursor: pointer; font-weight: 500; font-size: 14px; margin: 0; background: var(--permukaan); }
+.centang:hover { border-color: var(--biru-500); background: var(--biru-50); }
+.centang input { width: 18px; height: 18px; accent-color: var(--biru-600); flex: none; }
+.ai-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; padding: 12px 14px; border-radius: 12px; background: var(--indigo-50); border: 1px solid #e0e7ff; }
+.ai-bar .hint { margin: 0; }
+.chip.kuning#status-simpan, #status-simpan.kuning { background: var(--kuning-50); color: var(--kuning-700); border-color: var(--kuning-100); }
