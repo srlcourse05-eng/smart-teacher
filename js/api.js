@@ -19,12 +19,12 @@ const Api = {
   },
 
   // Mengembalikan objek { ok, data, pesan, kode } dan tidak pernah melempar error.
-  panggil: async function (aksi, data) {
+  panggil: async function (aksi, data, opsi) {
     if (!this.terkonfigurasi()) {
       return { ok: false, kode: 'BELUM_KONFIGURASI', pesan: 'URL backend belum diisi. Buka js/config.js lalu isi GAS_URL.' };
     }
     const kendali = new AbortController();
-    const waktu = setTimeout(function () { kendali.abort(); }, CONFIG.TIMEOUT_MS);
+    const waktu = setTimeout(function () { kendali.abort(); }, (opsi && opsi.timeout) || CONFIG.TIMEOUT_MS);
     try {
       const res = await fetch(CONFIG.GAS_URL, {
         method: 'POST',
@@ -52,8 +52,8 @@ const Api = {
   },
 
   // Sama seperti panggil, tetapi melempar Error bila gagal.
-  ambil: async function (aksi, data) {
-    const h = await this.panggil(aksi, data);
+  ambil: async function (aksi, data, opsi) {
+    const h = await this.panggil(aksi, data, opsi);
     if (!h || !h.ok) {
       const e = new Error((h && h.pesan) || 'Terjadi kesalahan.');
       e.kode = h && h.kode;

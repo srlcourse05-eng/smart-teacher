@@ -48,3 +48,8 @@
 .ai-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; padding: 12px 14px; border-radius: 12px; background: var(--indigo-50); border: 1px solid #e0e7ff; }
 .ai-bar .hint { margin: 0; }
 .chip.kuning#status-simpan, #status-simpan.kuning { background: var(--kuning-50); color: var(--kuning-700); border-color: var(--kuning-100); }
+
+/* ---------- Editor LKM ---------- */
+.pilih-sumber { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.pilih-sumber .pilih { flex: 1 1 260px; width: auto; min-width: 0; }
+.logo-pratinjau.lebar { width: 140px; height: 100px; }

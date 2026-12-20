@@ -62,8 +62,8 @@ Halaman.dashboard = {
         '<div class="stat-sub">' + st.final + ' final · ' + st.draft + ' draft</div></div></a>';
     }).join('');
 
-    const aksi = [['rpm', 'Buat RPM'], ['lkm', 'Buat LKM'], ['media', 'Buat Media'], ['asesmen', 'Buat Asesmen'], ['jurnal', 'Tulis Jurnal']].map(function (a) {
-      const ui = KATEGORI_UI[a[0]];
+    const aksi = [['rpm/baru', 'Buat RPM'], ['lkm/baru', 'Buat LKM'], ['media', 'Buat Media'], ['asesmen', 'Buat Asesmen'], ['jurnal', 'Tulis Jurnal']].map(function (a) {
+      const ui = KATEGORI_UI[a[0].split('/')[0]];
       return '<button type="button" data-ke="' + a[0] + '"><span class="stat-ikon warna-' + ui.warna + '">' + ikon(ui.ikon) + '</span>' + a[1] + '</button>';
     }).join('');
 

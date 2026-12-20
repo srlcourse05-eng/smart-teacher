@@ -1,6 +1,7 @@
 /* SMART TEACHER — komponen bersama untuk daftar dokumen (dipakai modul dan arsip) */
 
-const Halaman = {}; // registri halaman: Halaman[kunci] = { judul, render(root) }
+const Halaman = {}; // registri halaman: Halaman[kunci] = { judul, render(root, param) }
+const BISA_EDIT = { rpm: true, lkm: true }; // jenis dokumen yang sudah punya editor
 
 function badgeStatus(status) {
   const final = status === 'Final';
@@ -18,6 +19,7 @@ function tabelDokumen(items, opsi) {
       '<td data-label="Status">' + badgeStatus(d.status) + '</td>' +
       '<td data-label="Diperbarui">' + esc(waktuRelatif(d.diperbarui)) + '</td>' +
       '<td class="aksi-sel">' +
+      (BISA_EDIT[d.kategori] ? '<a class="btn-ikon" href="#/' + esc(d.kategori) + '/' + encodeURIComponent(d.id) + '" title="Edit" aria-label="Edit">' + ikon('pencil') + '</a>' : '') +
       '<button type="button" class="btn-ikon" data-aksi="lihat" data-kat="' + esc(d.kategori) + '" data-id="' + esc(d.id) + '" title="Lihat detail" aria-label="Lihat detail">' + ikon('eye') + '</button>' +
       '<button type="button" class="btn-ikon" data-aksi="duplikat" data-kat="' + esc(d.kategori) + '" data-id="' + esc(d.id) + '" title="Gandakan" aria-label="Gandakan">' + ikon('copy') + '</button>' +
       '<button type="button" class="btn-ikon bahaya" data-aksi="hapus" data-kat="' + esc(d.kategori) + '" data-id="' + esc(d.id) + '" data-judul="' + esc(d.judul) + '" title="Hapus" aria-label="Hapus">' + ikon('trash-2') + '</button>' +
@@ -51,6 +53,57 @@ function htmlDetail(d) {
     '<dl class="detail-grid">' + baris.map(function (b) { return '<dt>' + esc(b[0]) + '</dt><dd>' + esc(b[1]) + '</dd>'; }).join('') + '</dl>' + isi;
 }
 
+// Hapus dokumen dengan konfirmasi; mengembalikan true bila terhapus.
+async function hapusDenganKonfirmasi(kat, id, judul) {
+  const yakin = await konfirmasi({ judul: 'Hapus dokumen?', pesan: '"' + judul + '" akan dihapus permanen dan tidak dapat dikembalikan.', ya: 'Hapus', bahaya: true });
+  if (!yakin) return false;
+  let h = await Api.panggil('delete', { kategori: kat, id: id });
+  if (!h.ok && h.kode === 'ADA_TURUNAN') {
+    const lanjut = await konfirmasi({
+      judul: 'RPM memiliki dokumen turunan',
+      pesan: h.pesan + ' Dokumen turunan tidak ikut terhapus, tetapi tidak lagi terhubung ke RPM ini. Tetap hapus RPM?',
+      ya: 'Tetap hapus', bahaya: true
+    });
+    if (!lanjut) return false;
+    h = await Api.panggil('delete', { kategori: kat, id: id, paksa: true });
+  }
+  if (h.ok) { toast(h.pesan, 'sukses'); return true; }
+  toast(h.pesan, 'galat');
+  return false;
+}
+
+// Mencetak HTML lewat iframe tersembunyi (pengguna dapat memilih "Simpan sebagai PDF").
+function cetakHtml(html) {
+  const f = document.createElement('iframe');
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  f.srcdoc = html;
+  f.onload = function () {
+    try { f.contentWindow.focus(); f.contentWindow.print(); } finally { setTimeout(function () { f.remove(); }, 60000); }
+  };
+  document.body.appendChild(f);
+}
+
+function pratinjauDokumen(judul, html, aksiTambahan) {
+  const aksi = [{ label: 'Tutup', kelas: 'btn-garis', saatKlik: function (m) { m.tutup(); } }]
+    .concat(aksiTambahan || [])
+    .concat([{ label: 'Cetak', kelas: 'btn-utama', saatKlik: function () { cetakHtml(html); } }]);
+  const m = bukaModal({ judul: judul, isi: '<iframe class="pratinjau" title="Pratinjau dokumen"></iframe>', lebar: true, aksi: aksi });
+  m.el.querySelector('iframe').srcdoc = html;
+  m.el.querySelector('.modal').classList.add('pratinjau-modal');
+  return m;
+}
+
+function unduhBase64(nama, base64, mime) {
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: mime || 'application/pdf' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = nama;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+}
+
 // Memasang aksi lihat / gandakan / hapus pada tabel lewat event delegation.
 function pasangAksiDokumen(root, muatUlang) {
   root.addEventListener('click', async function (e) {
@@ -69,21 +122,7 @@ function pasangAksiDokumen(root, muatUlang) {
         toast(h.pesan, 'sukses');
         await muatUlang();
       } else if (tombol.dataset.aksi === 'hapus') {
-        const yakin = await konfirmasi({ judul: 'Hapus dokumen?', pesan: '"' + tombol.dataset.judul + '" akan dihapus permanen dan tidak dapat dikembalikan.', ya: 'Hapus', bahaya: true });
-        if (yakin) {
-          let h = await Api.panggil('delete', { kategori: kat, id: id });
-          if (!h.ok && h.kode === 'ADA_TURUNAN') {
-            const lanjut = await konfirmasi({
-              judul: 'RPM memiliki dokumen turunan',
-              pesan: h.pesan + ' Dokumen turunan tidak ikut terhapus, tetapi tidak lagi terhubung ke RPM ini. Tetap hapus RPM?',
-              ya: 'Tetap hapus', bahaya: true
-            });
-            h = lanjut ? await Api.panggil('delete', { kategori: kat, id: id, paksa: true }) : null;
-          }
-          if (h) {
-            if (h.ok) { toast(h.pesan, 'sukses'); await muatUlang(); } else { toast(h.pesan, 'galat'); }
-          }
-        }
+        if (await hapusDenganKonfirmasi(kat, id, tombol.dataset.judul)) await muatUlang();
       }
     } catch (err) {
       toast(err.message, 'galat');
@@ -100,11 +139,12 @@ function buatHalamanModul(cfg) {
     judul: cfg.judul,
     render: async function (root) {
       root.innerHTML =
-        '<div class="judul-halaman"><div><h1>' + esc(cfg.judul) + '</h1><p>' + esc(cfg.deskripsi) + '</p></div></div>' +
-        '<div class="banner-tahap"><div class="titik">' + ikon('construction') + '</div><div>' +
+        '<div class="judul-halaman"><div><h1>' + esc(cfg.judul) + '</h1><p>' + esc(cfg.deskripsi) + '</p></div>' +
+        (cfg.baru ? '<a class="btn btn-utama" href="#/' + cfg.kunci + '/baru">' + ikon('plus') + ' ' + esc(cfg.baru) + '</a>' : '') + '</div>' +
+        (cfg.tahap ? '<div class="banner-tahap"><div class="titik">' + ikon('construction') + '</div><div>' +
         '<h4>' + esc(cfg.generator) + ' dibuka pada Tahap ' + cfg.tahap + '</h4>' +
         '<p>Halaman ini sudah terhubung ke database. Dokumen yang tersimpan akan tampil di bawah.</p>' +
-        '<ul>' + cfg.fitur.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></div></div>' +
+        '<ul>' + cfg.fitur.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></div></div>' : '') +
         '<div id="tambahan"></div>' +
         '<div class="toolbar"><div class="cari">' + ikon('search') + '<input class="input" type="search" id="cari" placeholder="Cari ' + esc(ui.label.toLowerCase()) + '…" aria-label="Cari dokumen"></div>' +
         '<select class="pilih" id="status" aria-label="Filter status"><option value="">Semua status</option><option>Draft</option><option>Final</option></select>' +

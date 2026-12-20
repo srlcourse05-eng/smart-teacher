@@ -1,6 +1,6 @@
 /* SMART TEACHER — kerangka aplikasi: login, navigasi, sidebar */
 
-const Aplikasi = { pengaturan: {}, sistem: {}, dashboardAwal: null, rute: '' };
+const Aplikasi = { pengaturan: {}, sistem: {}, dashboardAwal: null, rute: '', hashSaatIni: '', tahan: null };
 
 const MENU = [
   { kunci: 'dashboard', label: 'Dashboard', ikon: 'layout-dashboard' },
@@ -73,9 +73,14 @@ function tutupSidebar() {
 
 async function muatRute() {
   if ($('#aplikasi').hidden) return;
-  let kunci = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('?')[0];
+  const bagian = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('/');
+  let kunci = bagian[0];
+  const param = bagian[1] ? decodeURIComponent(bagian[1]) : '';
+  const param2 = bagian[2] ? decodeURIComponent(bagian[2]) : '';
   if (!Halaman[kunci]) kunci = 'dashboard';
   Aplikasi.rute = kunci;
+  Aplikasi.hashSaatIni = location.hash;
+  Aplikasi.tahan = null;
   const menu = MENU.filter(function (m) { return m.kunci === kunci; })[0];
   $('#judul-halaman').textContent = menu.label;
   document.title = menu.label + ' · SMART TEACHER';
@@ -91,7 +96,7 @@ async function muatRute() {
   area.replaceChildren(wadah);
   window.scrollTo(0, 0);
   try {
-    await Halaman[kunci].render(wadah);
+    await Halaman[kunci].render(wadah, param, param2);
   } catch (err) {
     wadah.innerHTML = '<div class="kartu">' + htmlGalat(err.message) + '</div>';
   }
@@ -154,7 +159,20 @@ document.addEventListener('DOMContentLoaded', function () {
   document.addEventListener('sesi-habis', function () {
     tampilkanLogin('Sesi Anda telah berakhir. Silakan masuk kembali.');
   });
-  window.addEventListener('hashchange', muatRute);
+  window.addEventListener('hashchange', function () {
+    if (Aplikasi.tahan && Aplikasi.tahan()) {
+      const tujuan = location.hash;
+      history.replaceState(null, '', Aplikasi.hashSaatIni || '#/dashboard');
+      konfirmasi({ judul: 'Perubahan belum disimpan', pesan: 'Ada perubahan yang belum disimpan. Tinggalkan halaman ini?', ya: 'Tinggalkan', bahaya: true }).then(function (ya) {
+        if (ya) { Aplikasi.tahan = null; location.hash = tujuan; }
+      });
+      return;
+    }
+    muatRute();
+  });
+  window.addEventListener('beforeunload', function (e) {
+    if (Aplikasi.tahan && Aplikasi.tahan()) { e.preventDefault(); e.returnValue = ''; }
+  });
 
   if (Api.token && Api.terkonfigurasi()) {
     masukAplikasi().then(function (ok) { if (!ok && $('#login').hidden) tampilkanLogin(''); });
