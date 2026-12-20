@@ -1,0 +1,41 @@
+/* SMART TEACHER — Formulir, toolbar, pengaturan */
+.judul-halaman { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.judul-halaman h1 { font-size: 24px; }
+.judul-halaman p { color: var(--abu-500); margin-top: 4px; max-width: 640px; }
+
+.form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px 18px; }
+.form-grid .penuh { grid-column: 1 / -1; }
+.field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: var(--abu-700); }
+.field .opsional { font-weight: 500; color: var(--abu-500); }
+.input, .pilih, .textarea { width: 100%; padding: 10px 13px; font: inherit; font-size: 14.5px; color: var(--abu-900); background: var(--permukaan); border: 1px solid var(--abu-300); border-radius: 11px; transition: border-color .15s, box-shadow .15s; }
+.input:focus, .pilih:focus, .textarea:focus { outline: none; border-color: var(--biru-500); box-shadow: 0 0 0 4px rgba(59, 130, 246, .18); }
+.input[aria-invalid="true"] { border-color: var(--merah-600); }
+.textarea { min-height: 84px; resize: vertical; }
+.hint { font-size: 12.5px; color: var(--abu-500); margin-top: 5px; }
+.galat-field { font-size: 12.5px; color: var(--merah-700); margin-top: 5px; }
+.input-ikon { position: relative; }
+.input-ikon .input { padding-right: 44px; }
+.input-ikon button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); }
+
+.bagian-form { margin-bottom: 20px; }
+.bagian-form .kartu-kepala { padding-bottom: 14px; border-bottom: 1px solid var(--abu-100); margin-bottom: 4px; }
+.bagian-form .kartu-kepala .titik { margin-right: 4px; }
+.kepala-judul { display: flex; align-items: center; gap: 10px; }
+.kepala-judul p { font-size: 13px; color: var(--abu-500); }
+.aksi-form { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; position: sticky; bottom: 0; padding: 14px 0; background: linear-gradient(0deg, var(--latar) 70%, transparent); }
+
+.logo-unggah { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.logo-pratinjau { width: 84px; height: 84px; border-radius: 16px; border: 2px dashed var(--abu-300); display: grid; place-items: center; overflow: hidden; background: var(--abu-50); color: var(--abu-500); flex: none; }
+.logo-pratinjau img { width: 100%; height: 100%; object-fit: contain; }
+
+.status-kotak { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; font-size: 14px; }
+.status-kotak.ok { background: var(--hijau-50); color: var(--hijau-700); border: 1px solid var(--hijau-100); }
+.status-kotak.peringatan { background: var(--kuning-50); color: var(--kuning-700); border: 1px solid var(--kuning-100); }
+.status-kotak code, .hint code { background: var(--abu-100); padding: 1px 6px; border-radius: 6px; font-size: 12.5px; color: var(--abu-900); }
+.tautan-simpan { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+.toolbar .cari { position: relative; flex: 1 1 240px; min-width: 200px; }
+.toolbar .cari i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--abu-500); pointer-events: none; }
+.toolbar .cari .input { padding-left: 40px; }
+.toolbar .pilih, .toolbar .input.tanggal { width: auto; flex: 0 0 auto; }

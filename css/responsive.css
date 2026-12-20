@@ -1,0 +1,44 @@
+/* SMART TEACHER — Responsif: laptop, tablet, smartphone */
+@media (max-width: 1100px) {
+  .aksi-cepat { grid-template-columns: repeat(3, 1fr); }
+  .dua-kolom { grid-template-columns: 1fr; }
+}
+@media (max-width: 1024px) {
+  .sidebar { transform: translateX(-100%); box-shadow: var(--bayangan-besar); }
+  .sidebar.terbuka { transform: none; }
+  .latar-sidebar.tampil { display: block; }
+  .konten { margin-left: 0; }
+  .tombol-menu { display: inline-grid; }
+  .topbar { padding: 0 16px; }
+  .halaman { padding: 20px 16px; }
+}
+@media (max-width: 720px) {
+  .grid-stat { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .stat { padding: 14px; gap: 10px; flex-direction: column; align-items: flex-start; }
+  .stat-angka { font-size: 24px; }
+  .aksi-cepat { grid-template-columns: repeat(2, 1fr); }
+  .hero { padding: 22px 20px; }
+  .hero h1 { font-size: 20px; }
+  .form-grid { grid-template-columns: 1fr; }
+  .chip.sembunyi-hp { display: none; }
+  .toolbar .pilih, .toolbar .input.tanggal { flex: 1 1 140px; }
+  .detail-grid { grid-template-columns: 1fr; gap: 2px 0; }
+  .detail-grid dd { margin-bottom: 8px; }
+  .batang-baris { grid-template-columns: 84px 1fr 30px; }
+
+  /* tabel menjadi kartu */
+  .tabel thead { display: none; }
+  .tabel, .tabel tbody, .tabel tr, .tabel td { display: block; width: 100%; }
+  .tabel tr { padding: 12px 14px; border-bottom: 1px solid var(--abu-200); }
+  .tabel tbody tr:last-child { border-bottom: 0; }
+  .tabel td { padding: 4px 0; border: 0; display: flex; justify-content: space-between; gap: 12px; text-align: right; }
+  .tabel td::before { content: attr(data-label); color: var(--abu-500); font-size: 12px; font-weight: 700; text-transform: uppercase; text-align: left; flex: none; }
+  .tabel td.judul-sel { display: block; text-align: left; }
+  .tabel td.judul-sel::before { display: none; }
+  .tabel td.aksi-sel { justify-content: flex-end; padding-top: 8px; }
+  .tabel td.aksi-sel::before { display: none; }
+  .modal-kaki .btn { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

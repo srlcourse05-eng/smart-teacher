@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SMART TEACHER · Integrated Teaching Administration &amp; Learning Platform</title>
+  <meta name="description" content="SMART TEACHER membantu guru SD menyusun RPM, LKM, media, asesmen, jurnal, dan laporan pembelajaran dalam satu platform.">
+  <meta name="theme-color" content="#1e40af">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23f59e0b'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle' fill='%231e3a8a' font-family='Arial' font-weight='700'%3ES%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/forms.css">
+  <link rel="stylesheet" href="css/documents.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+  <!-- ========== LOGIN ========== -->
+  <main class="login" id="login">
+    <div class="login-kartu">
+      <div class="login-merek">
+        <div class="logo-kotak"><i data-lucide="graduation-cap"></i></div>
+        <div><strong>SMART TEACHER</strong><span>Integrated Teaching Administration &amp; Learning Platform</span></div>
+      </div>
+      <h1>Selamat datang</h1>
+      <p class="sub">Masukkan kode akses pribadi Anda untuk membuka perangkat pembelajaran.</p>
+      <form id="form-login" novalidate>
+        <div class="field">
+          <label for="kode">Kode akses</label>
+          <div class="input-ikon">
+            <input class="input" id="kode" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false">
+            <button type="button" class="btn-ikon" id="toggle-kode" aria-label="Tampilkan kode akses"><i data-lucide="eye"></i></button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-utama btn-blok" id="btn-login" style="margin-top:16px">Masuk</button>
+        <p class="login-galat" id="login-galat" role="alert"></p>
+      </form>
+    </div>
+  </main>
+
+  <!-- ========== APLIKASI ========== -->
+  <div class="aplikasi" id="aplikasi" hidden>
+    <div class="latar-sidebar" id="latar-sidebar"></div>
+    <aside class="sidebar" id="sidebar" aria-label="Menu utama">
+      <div class="sidebar-merek">
+        <div class="logo-kotak"><i data-lucide="graduation-cap"></i></div>
+        <div><strong>SMART TEACHER</strong><span>Integrated Teaching Administration &amp; Learning Platform</span></div>
+      </div>
+      <nav class="nav" id="nav"></nav>
+      <div class="sidebar-bawah">
+        <div class="pengguna">
+          <div class="avatar" id="avatar">G</div>
+          <div><strong id="pengguna-nama">Guru</strong><span id="pengguna-sekolah"></span></div>
+        </div>
+        <button type="button" class="btn tombol-keluar" id="btn-keluar"><i data-lucide="log-out"></i> Keluar</button>
+      </div>
+    </aside>
+
+    <div class="konten">
+      <header class="topbar">
+        <button type="button" class="btn-ikon tombol-menu" id="btn-menu" aria-label="Buka menu"><i data-lucide="menu"></i></button>
+        <h2 id="judul-halaman">Dashboard</h2>
+        <span class="chip kuning sembunyi-hp" id="chip-tp" hidden></span>
+      </header>
+      <main class="halaman" id="halaman"></main>
+    </div>
+  </div>
+
+  <div id="area-toast" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/modul.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/rpm.js"></script>
+  <script src="js/lkm.js"></script>
+  <script src="js/media.js"></script>
+  <script src="js/asesmen.js"></script>
+  <script src="js/jurnal.js"></script>
+  <script src="js/laporan.js"></script>
+  <script src="js/arsip.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
