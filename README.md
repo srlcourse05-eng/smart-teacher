@@ -2,8 +2,8 @@
 
 Integrated Teaching Administration & Learning Platform — aplikasi administrasi pembelajaran pribadi untuk guru SD.
 
-**Status: Tahap 1–5** (UI/UX, dashboard, database, API, pengaturan, arsip, Generator RPM, LKM, Media, dan Asesmen dengan bantuan AI, cetak, dan PDF ke Drive).
-Jurnal dan laporan menyusul pada Tahap 6–7.
+**Status: Tahap 1–6** (UI/UX, dashboard, database, API, pengaturan, arsip, Generator RPM, LKM, Media, dan Asesmen, serta Jurnal Pembelajaran dengan rekap bulanan, dengan bantuan AI, cetak, dan PDF ke Drive).
+Laporan dan arsip lanjutan menyusul pada Tahap 7.
 
 ## Arsitektur
 - Frontend: HTML, CSS, JavaScript vanilla — folder ini (di-host di GitHub Pages).
