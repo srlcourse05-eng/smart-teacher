@@ -1,7 +1,7 @@
 /* SMART TEACHER — komponen bersama untuk daftar dokumen (dipakai modul dan arsip) */
 
 const Halaman = {}; // registri halaman: Halaman[kunci] = { judul, render(root, param) }
-const BISA_EDIT = { rpm: true, lkm: true }; // jenis dokumen yang sudah punya editor
+const BISA_EDIT = { rpm: true, lkm: true, media: true, asesmen: true }; // jenis dokumen yang sudah punya editor
 
 function badgeStatus(status) {
   const final = status === 'Final';

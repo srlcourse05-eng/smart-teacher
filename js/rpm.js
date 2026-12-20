@@ -200,7 +200,7 @@ async function editorRpm(root, param) {
     '<button type="button" class="btn btn-garis" id="b-pratinjau">' + ikon('eye') + ' Pratinjau</button>' +
     '<button type="button" class="btn btn-garis" id="b-cetak">' + ikon('printer') + ' Cetak</button>' +
     '<button type="button" class="btn btn-garis" id="b-pdf">' + ikon('file-down') + ' Unduh PDF</button>' +
-    (id ? '<button type="button" class="btn btn-garis" id="b-lkm">' + ikon('clipboard-list') + ' Buat LKM dari RPM ini</button><button type="button" class="btn btn-garis" id="b-gandakan">' + ikon('copy') + ' Gandakan</button><button type="button" class="btn btn-garis" id="b-hapus" style="color:var(--merah-700)">' + ikon('trash-2') + ' Hapus</button>' : '') +
+    (id ? '<button type="button" class="btn btn-garis" id="b-lkm">' + ikon('clipboard-list') + ' Buat LKM</button><button type="button" class="btn btn-garis" id="b-media">' + ikon('presentation') + ' Buat Media</button><button type="button" class="btn btn-garis" id="b-asesmen">' + ikon('clipboard-check') + ' Buat Asesmen</button><button type="button" class="btn btn-garis" id="b-gandakan">' + ikon('copy') + ' Gandakan</button><button type="button" class="btn btn-garis" id="b-hapus" style="color:var(--merah-700)">' + ikon('trash-2') + ' Hapus</button>' : '') +
     '<button type="submit" class="btn btn-utama" id="b-simpan">' + ikon('save') + ' Simpan</button></div></form>';
   muatIkon();
 
@@ -318,10 +318,12 @@ async function editorRpm(root, param) {
     });
   });
   if (id) {
-    root.querySelector('#b-lkm').addEventListener('click', async function () {
-      if ((dirty || !id) && !(await simpan())) return;
-      dirty = false;
-      location.hash = '#/lkm/baru/' + encodeURIComponent(id);
+    [['b-lkm', 'lkm'], ['b-media', 'media'], ['b-asesmen', 'asesmen']].forEach(function (p) {
+      root.querySelector('#' + p[0]).addEventListener('click', async function () {
+        if ((dirty || !id) && !(await simpan())) return;
+        dirty = false;
+        location.hash = '#/' + p[1] + '/baru/' + encodeURIComponent(id);
+      });
     });
     root.querySelector('#b-gandakan').addEventListener('click', async function (e) {
       const tombol = e.currentTarget;
