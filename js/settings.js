@@ -84,7 +84,13 @@ Halaman.pengaturan = {
       bagian('bot', 'Pengaturan AI', 'AI berjalan di server; kunci API tidak pernah disimpan di halaman ini.', '<div class="form-grid">' +
         '<div class="field"><label for="ai_provider">Penyedia AI</label><select class="pilih" id="ai_provider"><option value="">Belum dipilih</option>' +
         [['anthropic', 'Anthropic (Claude)'], ['openai', 'OpenAI'], ['gemini', 'Google Gemini']].map(function (x) { return '<option value="' + x[0] + '"' + (s.ai_provider === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>' +
-        f('ai_model', 'Nama model', s.ai_model, { opsional: true, placeholder: 'Sesuai dokumentasi penyedia' }) +
+        f('ai_model', 'Nama model teks', s.ai_model, { opsional: true, placeholder: 'Sesuai dokumentasi penyedia' }) +
+        '<div class="field"><label for="ai_provider_gambar">Penyedia gambar (LKM)</label><select class="pilih" id="ai_provider_gambar"><option value="">Belum dipilih</option>' +
+        [['openai', 'OpenAI'], ['gemini', 'Google Gemini']].map(function (x) { return '<option value="' + x[0] + '"' + (s.ai_provider_gambar === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select><p class="hint">Claude tidak membuat gambar. Tanpa pengaturan ini Anda tetap bisa mengunggah gambar sendiri.</p></div>' +
+        f('ai_model_gambar', 'Nama model gambar', s.ai_model_gambar, { opsional: true, placeholder: 'Sesuai dokumentasi penyedia' }) +
+        '<div class="field penuh">' + (sistem.ai_gambar_key_terpasang
+          ? '<div class="status-kotak ok">' + ikon('circle-check') + '<span>Kunci API gambar sudah terpasang di server.</span></div>'
+          : '<div class="status-kotak peringatan">' + ikon('info') + '<span>Bila penyedia gambar sama dengan penyedia teks, kunci <code>AI_API_KEY</code> dipakai otomatis. Bila berbeda, tambahkan properti skrip <code>AI_API_KEY_GAMBAR</code> di Setelan Proyek Apps Script.</span></div>') + '</div>' +
         '<div class="field penuh">' + (sistem.ai_key_terpasang
           ? '<div class="status-kotak ok">' + ikon('circle-check') + '<span>Kunci API sudah terpasang di server.</span></div>'
           : '<div class="status-kotak peringatan">' + ikon('triangle-alert') + '<span>Kunci API belum dipasang. Di editor Apps Script buka <b>Setelan Proyek → Properti skrip</b>, tambahkan properti <code>AI_API_KEY</code>. Tanpa kunci ini, tombol bantuan AI tidak dapat dipakai.</span></div>') + '</div></div>') +
@@ -128,7 +134,7 @@ Halaman.pengaturan = {
       const data = {
         nama_guru: ambil('nama_guru'), nip: ambil('nip'), nama_sekolah: ambil('nama_sekolah'), kota_dokumen: ambil('kota_dokumen'),
         alamat_sekolah: ambil('alamat_sekolah'), kepala_sekolah: ambil('kepala_sekolah'), nip_kepala: ambil('nip_kepala'),
-        tahun_pelajaran: ambil('tahun_pelajaran'), semester: ambil('semester'), ai_provider: ambil('ai_provider'), ai_model: ambil('ai_model'), logo_data: logo
+        tahun_pelajaran: ambil('tahun_pelajaran'), semester: ambil('semester'), ai_provider: ambil('ai_provider'), ai_model: ambil('ai_model'), ai_provider_gambar: ambil('ai_provider_gambar'), ai_model_gambar: ambil('ai_model_gambar'), logo_data: logo
       };
       let valid = true;
       ['nama_guru', 'nama_sekolah', 'tahun_pelajaran', 'nip', 'nip_kepala'].forEach(function (k) { galatField(k, ''); });

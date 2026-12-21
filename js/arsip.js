@@ -16,7 +16,7 @@ async function siapkanCetakArsip(kat, id) {
   const buka = function (judul, html) { return { judul: judul, html: html, tambahan: [] }; };
 
   if (kat === 'rpm') return buka('Pratinjau RPM', htmlDokumenRpm(gabung({}, KOLOM_RPM), s));
-  if (kat === 'lkm') return buka('Pratinjau LKM', htmlDokumenLkm(gabung(NILAI_AWAL_LKM, KOLOM_LKM), s));
+  if (kat === 'lkm') return buka('Pratinjau LKM', await htmlLkmSiap(gabung(NILAI_AWAL_LKM, KOLOM_LKM), s, 'layar'));
   if (kat === 'jurnal') return buka('Pratinjau jurnal', htmlDokumenJurnal(gabung({}, KOLOM_JURNAL), s));
   if (kat === 'laporan') return buka('Pratinjau laporan', htmlDokumenLaporan(Object.assign(gabung({}, KOLOM_LAPORAN), { hasil: isi.hasil || null }), s));
   if (kat === 'media') {
