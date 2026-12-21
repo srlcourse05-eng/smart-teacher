@@ -1,58 +1,90 @@
-/* SMART TEACHER — Generator RPM: daftar, editor, bantuan AI, pratinjau, cetak, dan PDF ke Drive */
+/* SMART TEACHER — Generator RPM: daftar, editor, bantuan AI, pratinjau, cetak, dan PDF ke Drive.
+   Susunan dokumen mengikuti contoh RPM (identitas, A. Identifikasi Murid ... H. Refleksi, tanda tangan). */
 
-const DIMENSI_LULUSAN = [
-  'Keimanan dan Ketakwaan terhadap Tuhan YME', 'Kewargaan', 'Penalaran Kritis', 'Kreativitas',
-  'Kolaborasi', 'Kemandirian', 'Kesehatan', 'Komunikasi'
-];
-const SARAN_MODEL = ['Problem Based Learning (PBL)', 'Project Based Learning (PjBL)', 'Discovery Learning', 'Inquiry Learning', 'Cooperative Learning'];
+const SARAN_MODEL = ['Problem Based Learning (PBL)', 'Project Based Learning (PjBL)', 'Discovery Learning', 'Inquiry Learning', 'Cooperative Learning', 'Direct Instruction'];
 const SARAN_METODE = ['Diskusi kelompok', 'Demonstrasi', 'Eksperimen sederhana', 'Tanya jawab', 'Penugasan', 'Permainan edukatif'];
-const SARAN_PENDEKATAN = ['Pembelajaran mendalam (berkesadaran, bermakna, menggembirakan)', 'Kontekstual', 'Berdiferensiasi'];
 const FASE_DARI_KELAS = { '1': 'A', '2': 'A', '3': 'B', '4': 'B', '5': 'C', '6': 'C' };
+const KELAS_ROMAWI = { '1': 'I (Satu)', '2': 'II (Dua)', '3': 'III (Tiga)', '4': 'IV (Empat)', '5': 'V (Lima)', '6': 'VI (Enam)' };
 const KOLOM_RPM = ['judul', 'mapel', 'kelas', 'fase', 'semester', 'tahun_pelajaran', 'materi', 'alokasi_waktu', 'status'];
+const MAKS_PERTEMUAN = 4;
+
+const KET_PERTEMUAN = 'Format: baris "Materi: ...", lalu "== Kegiatan Awal | 15 menit", "== Kegiatan Inti | 75 menit", "== Penutup | 15 menit". ' +
+  'Baris "-- Fase 1: ..." adalah sintaks model. Tiap baris lain satu langkah, boleh diawali (Memahami), (Mengaplikasikan), atau (Merefleksikan).';
 
 // Definisi formulir: bagian -> isian. Hanya data; tampilan dirakit oleh htmlFormRpm().
 const FORM_RPM = [
-  { judul: 'Identitas Pembelajaran', ikon: 'file-text', ket: 'Identitas sekolah dan guru diambil otomatis dari menu Pengaturan.', isi: [
+  { judul: 'Identitas Pembelajaran', ikon: 'file-text', ket: 'Nama penyusun dan satuan pendidikan diambil otomatis dari menu Pengaturan.', isi: [
     { id: 'judul', label: 'Judul RPM', opsional: true, penuh: true, hint: 'Bila dikosongkan, judul dibuat otomatis dari mata pelajaran, kelas, dan materi.' },
-    { id: 'mapel', label: 'Mata pelajaran', wajib: true, placeholder: 'Contoh: IPAS' },
+    { id: 'mapel', label: 'Mata pelajaran', wajib: true, placeholder: 'Contoh: Matematika' },
     { id: 'kelas', label: 'Kelas', wajib: true, tipe: 'select', pilihan: ['1', '2', '3', '4', '5', '6'] },
     { id: 'fase', label: 'Fase', tipe: 'select', pilihan: ['A', 'B', 'C'], hint: 'Terisi otomatis dari kelas; dapat diubah.' },
     { id: 'semester', label: 'Semester', tipe: 'select', pilihan: ['Ganjil', 'Genap'] },
     { id: 'tahun_pelajaran', label: 'Tahun pelajaran', placeholder: '2026/2027' },
-    { id: 'alokasi_waktu', label: 'Alokasi waktu', placeholder: 'Contoh: 2 × 35 menit' },
-    { id: 'materi', label: 'Materi / topik', wajib: true, penuh: true },
+    { id: 'jumlah_pertemuan', label: 'Jumlah pertemuan', tipe: 'select', pilihan: ['1', '2', '3', '4'] },
+    { id: 'alokasi_waktu', label: 'Alokasi waktu per pertemuan', placeholder: 'Contoh: 3 JP (3 × 35 menit)', hint: 'Tulis dengan pola jumlah × menit agar pembagian waktu kegiatan terisi otomatis.' },
+    { id: 'materi', label: 'Bab / topik', wajib: true, penuh: true, placeholder: 'Contoh: Bab 5 / Luas Daerah Bangun Datar' },
     { id: 'tanggal_dokumen', label: 'Tanggal dokumen', tipe: 'date', opsional: true, hint: 'Dipakai pada tanda tangan. Kosong = tanggal saat dicetak.' }
   ] },
-  { judul: 'Karakteristik dan Strategi', ikon: 'users', ket: 'Kondisi murid, model, metode, pendekatan, dan sarana.', isi: [
-    { id: 'karakteristik_murid', label: 'Karakteristik murid', tipe: 'textarea', penuh: true, opsional: true, hint: 'Tuliskan kondisi kelas yang Anda amati; AI tidak mengarang bagian ini.' },
-    { id: 'model', label: 'Model pembelajaran', saran: SARAN_MODEL },
-    { id: 'metode', label: 'Metode', saran: SARAN_METODE },
-    { id: 'pendekatan', label: 'Pendekatan', saran: SARAN_PENDEKATAN, penuh: true },
-    { id: 'sarana', label: 'Sarana dan prasarana', tipe: 'textarea', penuh: true, baris: 3, opsional: true },
-    { id: 'dimensi', tipe: 'dimensi' }
+  { judul: 'Model dan Metode', ikon: 'users', ket: 'Pilihan Anda menjadi dasar AI menyusun sintaks kegiatan inti.', isi: [
+    { id: 'model', label: 'Model pembelajaran', saran: SARAN_MODEL, penuh: true, hint: 'Boleh lebih dari satu, contoh: "Discovery Learning dan Project Based Learning". AI memilih satu per pertemuan.' },
+    { id: 'metode', label: 'Metode dan strategi', saran: SARAN_METODE, penuh: true },
+    { id: 'karakteristik_murid', label: 'Catatan kondisi kelas', tipe: 'textarea', penuh: true, opsional: true, baris: 3, hint: 'Bila diisi, menjadi acuan utama saat AI menyusun identifikasi murid.' }
   ] },
-  { judul: 'Capaian dan Tujuan Pembelajaran', ikon: 'target', ket: 'Tulis sendiri atau minta AI membantu merumuskan.', ai: 'tp', isi: [
+  { judul: 'Dasar Pembelajaran', ikon: 'target', ket: 'Identifikasi murid, materi, dimensi profil lulusan, CP, lintas disiplin ilmu, dan TP. Dapat disusun AI lalu diperiksa.', ai: 'dasar', isi: [
+    { id: 'identifikasi_pengetahuan', label: 'A. Identifikasi murid: Pengetahuan awal', tipe: 'textarea', penuh: true, baris: 3 },
+    { id: 'identifikasi_minat', label: 'A. Identifikasi murid: Minat', tipe: 'textarea', penuh: true, baris: 3 },
+    { id: 'identifikasi_kebutuhan', label: 'A. Identifikasi murid: Kebutuhan belajar', tipe: 'textarea', penuh: true, baris: 3 },
+    { id: 'materi_rinci', label: 'B. Rincian materi pembelajaran', tipe: 'textarea', penuh: true, baris: 5, hint: 'Satu butir per baris.' },
+    { id: 'dimensi_tabel', label: 'C. Dimensi profil lulusan', tipe: 'textarea', penuh: true, baris: 5, hint: 'Satu baris per dimensi dengan pola: Dimensi | Elemen yang dikembangkan | Contoh perilaku.' },
     { id: 'cp', label: 'Capaian Pembelajaran (CP)', tipe: 'textarea', penuh: true, hint: 'Sebaiknya disalin dari dokumen CP resmi.' },
-    { id: 'tp', label: 'Tujuan Pembelajaran (TP)', tipe: 'textarea', penuh: true, hint: 'Satu tujuan per baris.' }
+    { id: 'lintas_disiplin', label: 'Lintas disiplin ilmu', tipe: 'textarea', penuh: true, baris: 2 },
+    { id: 'tp', label: 'Tujuan Pembelajaran (TP)', tipe: 'textarea', penuh: true, hint: 'Satu tujuan per baris, boleh diakhiri level kognitif, contoh (C3).' },
+    { id: 'dl_meaningful', label: 'Deep learning: Meaningful learning (bermakna)', tipe: 'textarea', penuh: true, baris: 2 },
+    { id: 'dl_joyful', label: 'Deep learning: Joyful learning (menggembirakan)', tipe: 'textarea', penuh: true, baris: 2 },
+    { id: 'dl_mindful', label: 'Deep learning: Mindful learning (berkesadaran)', tipe: 'textarea', penuh: true, baris: 2 },
+    { id: 'digital', label: 'Pemanfaatan digital', tipe: 'textarea', penuh: true, baris: 2 }
   ] },
-  { judul: 'Rancangan Pembelajaran', ikon: 'layout-list', ket: 'Praktik pedagogis, pengalaman belajar, langkah kegiatan, asesmen, dan refleksi.', ai: 'draf', isi: [
-    { id: 'praktik_pedagogis', label: 'Praktik pedagogis', tipe: 'textarea', penuh: true },
-    { id: 'lingkungan', label: 'Lingkungan pembelajaran', tipe: 'textarea', penuh: true, baris: 3 },
-    { id: 'digital', label: 'Pemanfaatan digital', tipe: 'textarea', penuh: true, baris: 3 },
-    { id: 'pengalaman_memahami', label: 'Pengalaman belajar: Memahami', tipe: 'textarea', penuh: true },
-    { id: 'pengalaman_mengaplikasikan', label: 'Pengalaman belajar: Mengaplikasikan', tipe: 'textarea', penuh: true },
-    { id: 'pengalaman_merefleksikan', label: 'Pengalaman belajar: Merefleksikan', tipe: 'textarea', penuh: true },
-    { id: 'langkah_pendahuluan', label: 'Langkah kegiatan: Pendahuluan', tipe: 'textarea', penuh: true },
-    { id: 'langkah_inti', label: 'Langkah kegiatan: Inti', tipe: 'textarea', penuh: true, baris: 6 },
-    { id: 'langkah_penutup', label: 'Langkah kegiatan: Penutup', tipe: 'textarea', penuh: true },
-    { id: 'asesmen_awal', label: 'Asesmen awal', tipe: 'textarea', penuh: true, baris: 3 },
-    { id: 'asesmen_proses', label: 'Asesmen proses', tipe: 'textarea', penuh: true, baris: 3 },
-    { id: 'asesmen_akhir', label: 'Asesmen akhir', tipe: 'textarea', penuh: true, baris: 3 },
-    { id: 'refleksi_guru', label: 'Refleksi guru', tipe: 'textarea', penuh: true, baris: 3, hint: 'Pertanyaan refleksi untuk Anda; jawabannya Anda isi setelah pembelajaran.' }
+  { judul: 'Pengalaman Pembelajaran', ikon: 'layout-list', ket: 'Kegiatan awal, inti (mengikuti sintaks model), dan penutup, dengan tahapan Memahami, Mengaplikasikan, Merefleksikan. ' + KET_PERTEMUAN, ai: 'pengalaman', isi: [
+    { id: 'pertemuan_1', label: 'Pertemuan 1', tipe: 'textarea', penuh: true, baris: 14, maks: 6000 },
+    { id: 'pertemuan_2', label: 'Pertemuan 2', tipe: 'textarea', penuh: true, baris: 14, maks: 6000 },
+    { id: 'pertemuan_3', label: 'Pertemuan 3', tipe: 'textarea', penuh: true, baris: 14, maks: 6000 },
+    { id: 'pertemuan_4', label: 'Pertemuan 4', tipe: 'textarea', penuh: true, baris: 14, maks: 6000 }
+  ] },
+  { judul: 'Asesmen, Pengayaan, Remedial, dan Refleksi', ikon: 'clipboard-check', ket: 'Disusun selaras dengan CP, TP, dan kegiatan pembelajaran.', ai: 'asesmen', isi: [
+    { id: 'asesmen_diagnostik', label: 'Asesmen diagnostik', tipe: 'textarea', penuh: true, baris: 6 },
+    { id: 'asesmen_formatif', label: 'Asesmen formatif', tipe: 'textarea', penuh: true, baris: 6 },
+    { id: 'rubrik_formatif', label: 'Rubrik penilaian formatif', tipe: 'textarea', penuh: true, baris: 5, hint: 'Satu baris per skor dengan pola: 4 | kriteria.' },
+    { id: 'asesmen_sumatif', label: 'Asesmen sumatif', tipe: 'textarea', penuh: true, baris: 8 },
+    { id: 'pengayaan', label: 'Pengayaan', tipe: 'textarea', penuh: true, baris: 5, hint: 'Satu kegiatan per baris.' },
+    { id: 'remedial', label: 'Remedial', tipe: 'textarea', penuh: true, baris: 5, hint: 'Satu kegiatan per baris.' },
+    { id: 'refleksi_murid', label: 'Refleksi peserta didik', tipe: 'textarea', penuh: true, baris: 4, hint: 'Satu pertanyaan per baris.' },
+    { id: 'refleksi_guru', label: 'Refleksi guru', tipe: 'textarea', penuh: true, baris: 5, hint: 'Pertanyaan refleksi untuk Anda; jawabannya Anda isi setelah pembelajaran.' }
   ] }
 ];
-const ID_DRAF = ['praktik_pedagogis', 'lingkungan', 'digital', 'pengalaman_memahami', 'pengalaman_mengaplikasikan', 'pengalaman_merefleksikan',
-  'langkah_pendahuluan', 'langkah_inti', 'langkah_penutup', 'asesmen_awal', 'asesmen_proses', 'asesmen_akhir', 'refleksi_guru'];
+
+const AI_BAR = {
+  dasar: { id: 'ai-dasar', label: 'Susun bagian dasar dengan AI', hint: 'Mengisi identifikasi murid, materi, dimensi, CP, lintas disiplin, TP, dan pendekatan. Isi mata pelajaran, kelas, bab/topik, model, dan metode lebih dulu.' },
+  pengalaman: { id: 'ai-pengalaman', label: 'Susun pengalaman belajar dengan AI', hint: 'Satu pertemuan per permintaan, mengikuti sintaks model dan tiga tahapan belajar. Bisa memakan waktu beberapa menit.' },
+  asesmen: { id: 'ai-asesmen', label: 'Susun asesmen dan refleksi dengan AI', hint: 'Memakai CP, TP, dan kegiatan pertemuan 1 sebagai acuan.' }
+};
+const ID_DASAR = ['identifikasi_pengetahuan', 'identifikasi_minat', 'identifikasi_kebutuhan', 'materi_rinci', 'dimensi_tabel', 'lintas_disiplin', 'tp', 'dl_meaningful', 'dl_joyful', 'dl_mindful', 'digital'];
+const ID_ASESMEN = ['asesmen_diagnostik', 'asesmen_formatif', 'rubrik_formatif', 'asesmen_sumatif', 'pengayaan', 'remedial', 'refleksi_murid', 'refleksi_guru'];
+const KUNCI_AI_RPM = ['mapel', 'kelas', 'fase', 'semester', 'tahun_pelajaran', 'materi', 'alokasi_waktu', 'jumlah_pertemuan', 'karakteristik_murid', 'model', 'metode', 'cp', 'tp',
+  'identifikasi_pengetahuan', 'identifikasi_minat', 'identifikasi_kebutuhan', 'materi_rinci', 'lintas_disiplin', 'digital', 'dl_meaningful', 'dl_joyful', 'dl_mindful'];
+
+// Dokumen RPM lama (sebelum susunan baru) tetap bisa dibuka: isi lama dipindahkan ke bagian yang sepadan.
+function migrasiRpmLama(d) {
+  if (!d.jumlah_pertemuan) d.jumlah_pertemuan = '1';
+  if (!d.pertemuan_1 && (d.langkah_pendahuluan || d.langkah_inti || d.langkah_penutup)) {
+    const bagian = function (nama, t) { return t ? '== ' + nama + '\n' + String(t).split(/\r?\n/).map(function (x) { return x.replace(/^\s*[-•*]\s*/, ''); }).filter(Boolean).join('\n') : ''; };
+    d.pertemuan_1 = ['Materi: ' + (d.materi || ''), bagian('Kegiatan Awal', d.langkah_pendahuluan), bagian('Kegiatan Inti', d.langkah_inti), bagian('Penutup', d.langkah_penutup)].filter(Boolean).join('\n');
+  }
+  if (!d.asesmen_diagnostik && d.asesmen_awal) d.asesmen_diagnostik = d.asesmen_awal;
+  if (!d.asesmen_formatif && d.asesmen_proses) d.asesmen_formatif = d.asesmen_proses;
+  if (!d.asesmen_sumatif && d.asesmen_akhir) d.asesmen_sumatif = d.asesmen_akhir;
+  if (!d.dimensi_tabel && Array.isArray(d.dimensi) && d.dimensi.length) d.dimensi_tabel = d.dimensi.map(function (x) { return x + ' |  | '; }).join('\n');
+  return d;
+}
 
 function semuaIdRpm() {
   const ids = [];
@@ -65,7 +97,7 @@ function htmlFieldRpm(f, nilai) {
   const label = '<label for="' + id + '">' + esc(f.label) + (f.wajib ? ' <span style="color:var(--merah-600)" aria-hidden="true">*</span>' : '') + (f.opsional ? ' <span class="opsional">(opsional)</span>' : '') + '</label>';
   let kontrol;
   if (f.tipe === 'textarea') {
-    kontrol = '<textarea class="textarea" id="' + id + '" rows="' + (f.baris || 4) + '" maxlength="3000">' + esc(nilai) + '</textarea>';
+    kontrol = '<textarea class="textarea" id="' + id + '" rows="' + (f.baris || 4) + '" maxlength="' + (f.maks || 3000) + '">' + esc(nilai) + '</textarea>';
   } else if (f.tipe === 'select') {
     kontrol = '<select class="pilih" id="' + id + '"><option value="">Pilih</option>' +
       f.pilihan.map(function (p) { return '<option' + (p === nilai ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') + '</select>';
@@ -75,26 +107,14 @@ function htmlFieldRpm(f, nilai) {
     kontrol = '<input class="input" type="text" id="' + id + '" maxlength="400" value="' + esc(nilai) + '"' + (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : '') + (f.saran ? ' list="s-' + f.id + '"' : '') + ' autocomplete="off">' +
       (f.saran ? '<datalist id="s-' + f.id + '">' + f.saran.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>' : '');
   }
-  return '<div class="field ' + (f.penuh ? 'penuh' : '') + '">' + label + kontrol + (f.hint ? '<p class="hint">' + esc(f.hint) + '</p>' : '') + '<p class="galat-field" id="g-' + f.id + '" hidden></p></div>';
+  return '<div class="field ' + (f.penuh ? 'penuh' : '') + '" id="w-' + f.id + '">' + label + kontrol + (f.hint ? '<p class="hint">' + esc(f.hint) + '</p>' : '') + '<p class="galat-field" id="g-' + f.id + '" hidden></p></div>';
 }
 
 function htmlFormRpm(d) {
   return FORM_RPM.map(function (b) {
-    const isi = b.isi.map(function (f) {
-      if (f.tipe === 'dimensi') {
-        const dipilih = d.dimensi || [];
-        return '<div class="field penuh"><label>Dimensi Profil Lulusan <span class="opsional">(pilih yang relevan)</span></label><div class="pilihan-dimensi">' +
-          DIMENSI_LULUSAN.map(function (x, i) {
-            return '<label class="centang"><input type="checkbox" name="dimensi" value="' + esc(x) + '"' + (dipilih.indexOf(x) >= 0 ? ' checked' : '') + '> <span>' + esc(x) + '</span></label>';
-          }).join('') + '</div></div>';
-      }
-      return htmlFieldRpm(f, d[f.id] || '');
-    }).join('');
-    const ai = b.ai === 'tp'
-      ? '<div class="ai-bar"><button type="button" class="btn btn-garis btn-kecil" id="ai-tp">' + ikon('sparkles') + ' Bantu susun TP dengan AI</button><span class="hint">AI hanya memberi usulan. Anda yang memeriksa dan menyimpan.</span></div>'
-      : b.ai === 'draf'
-        ? '<div class="ai-bar"><button type="button" class="btn btn-garis btn-kecil" id="ai-draf">' + ikon('sparkles') + ' Susun draf rancangan dengan AI</button><span class="hint">Memakai identitas, CP, dan TP di atas. Bisa memakan waktu hingga satu menit.</span></div>'
-        : '';
+    const isi = b.isi.map(function (f) { return htmlFieldRpm(f, d[f.id] || ''); }).join('');
+    const bar = b.ai ? AI_BAR[b.ai] : null;
+    const ai = bar ? '<div class="ai-bar"><button type="button" class="btn btn-garis btn-kecil" id="' + bar.id + '">' + ikon('sparkles') + ' ' + esc(bar.label) + '</button><span class="hint">' + esc(bar.hint) + '</span></div>' : '';
     return '<section class="kartu bagian-form"><div class="kartu-kepala"><div class="kepala-judul"><div class="titik">' + ikon(b.ikon) + '</div><div><h3>' + esc(b.judul) + '</h3><p>' + esc(b.ket) + '</p></div></div></div><div class="kartu-isi">' + ai + '<div class="form-grid">' + isi + '</div></div></section>';
   }).join('');
 }
@@ -129,38 +149,140 @@ const CSS_DOKUMEN = '@page{size:A4;margin:16mm 15mm}*{box-sizing:border-box}body
   'table.kop td{border:0;padding:0;vertical-align:middle}table.kop td.logo{width:90px}table.kop img{width:76px;height:76px;object-fit:contain}.kop .nama{font-size:15pt;font-weight:bold;text-transform:uppercase;text-align:center}.kop .alamat{font-size:10pt;text-align:center}' +
   'hr.kop{border:0;border-top:3px double #000;margin:8px 0}table.ttd td{border:0;width:50%;text-align:center;vertical-align:top;padding-top:14px}.ruang{height:62px}';
 
+const CSS_RPM = '@page{size:A4;margin:15mm 12mm 12mm 15mm}*{box-sizing:border-box}body{font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.3;color:#000;background:#fff;margin:0 auto;max-width:210mm;padding:8mm}' +
+  '@media print{body{padding:0}}h1{font-size:12pt;text-align:center;margin:0 0 10px;font-weight:bold}h2{font-size:12pt;margin:14px 0 6px;font-weight:bold;page-break-after:avoid}h3{font-size:12pt;margin:10px 0 4px;font-weight:bold;page-break-after:avoid}' +
+  'p{margin:0 0 4px}ul,ol{margin:2px 0 6px;padding-left:22px}li{margin-bottom:2px}.kosong{color:#555}table{border-collapse:collapse;width:100%}' +
+  'table.b td,table.b th{border:1px solid #000;padding:4px 6px;vertical-align:top;text-align:left}table.b th{text-align:center;font-weight:bold}table.b td.c{text-align:center}' +
+  'table.kv td{border:0;padding:1px 4px 1px 0;vertical-align:top}table.kv td.l{width:26%}table.kv td.t{width:3%}table.kv{margin-bottom:6px}' +
+  '.lg{margin:0 0 3px 22px;text-indent:-22px}.fase{margin:6px 0 3px}table.ttd{margin-top:18px;page-break-inside:avoid}table.ttd td{border:0;width:50%;text-align:center;vertical-align:top;padding-top:6px}.ruang{height:62px}';
+
+// Pecah teks satu pertemuan menjadi materi dan tahapan. Format: "Materi: ...", "== Tahap | waktu", "-- Fase ...", dan satu langkah per baris.
+function parsePertemuanRpm(teks) {
+  const r = { materi: '', tahap: [] };
+  let cur = null;
+  String(teks || '').split(/\r?\n/).forEach(function (mentah) {
+    const s = mentah.trim();
+    if (!s) return;
+    let m;
+    if (!cur && (m = /^materi\s*:\s*(.*)$/i.exec(s))) { r.materi = m[1].trim(); return; }
+    if ((m = /^==\s*(.*?)\s*(?:\|\s*(.*))?$/.exec(s))) { cur = { nama: m[1] || 'Kegiatan', menit: (m[2] || '').trim(), baris: [] }; r.tahap.push(cur); return; }
+    if (!cur) { cur = { nama: 'Kegiatan', menit: '', baris: [] }; r.tahap.push(cur); }
+    if ((m = /^--\s*(.*)$/.exec(s))) { cur.baris.push({ fase: m[1].trim() }); return; }
+    let k = s.replace(/^(\d+[.)]|[-•*])\s*/, '');
+    let tag = '';
+    const mt = /^\((memahami|mengaplikasikan|merefleksikan)\)\s*(.*)$/i.exec(k);
+    if (mt) { tag = mt[1].charAt(0).toUpperCase() + mt[1].slice(1).toLowerCase(); k = mt[2]; }
+    if (k) cur.baris.push({ tag: tag, k: k });
+  });
+  return r;
+}
+
+// Isi lama untuk modul lain (LKM, jurnal, media) diturunkan dari teks pertemuan agar tetap terbaca.
+function turunanLamaRpm(o) {
+  const h = { langkah_pendahuluan: [], langkah_inti: [], langkah_penutup: [], pengalaman_mengaplikasikan: [] };
+  const n = Math.min(MAKS_PERTEMUAN, Number(o.jumlah_pertemuan) || 1);
+  for (let i = 1; i <= n; i++) {
+    const awalan = n > 1 ? 'P' + i + ': ' : '';
+    parsePertemuanRpm(o['pertemuan_' + i]).tahap.forEach(function (t) {
+      const sasaran = /awal|pendahuluan/i.test(t.nama) ? h.langkah_pendahuluan : /penutup/i.test(t.nama) ? h.langkah_penutup : h.langkah_inti;
+      t.baris.forEach(function (b) {
+        if (b.fase !== undefined) { sasaran.push(awalan + b.fase); return; }
+        sasaran.push(awalan + b.k);
+        if (b.tag === 'Mengaplikasikan') h.pengalaman_mengaplikasikan.push(awalan + b.k);
+      });
+    });
+  }
+  const hasil = {};
+  Object.keys(h).forEach(function (k) { hasil[k] = h[k].map(function (x) { return '- ' + x; }).join('\n').slice(0, 2500); });
+  return hasil;
+}
+
 function htmlDokumenRpm(d, s) {
   s = s || {};
-  const v = function (x) { return esc(x || '-'); };
+  const v = function (x) { return esc(String(x || '').trim() || '-'); };
+  const kosong = '<p class="kosong">-</p>';
+  const barisDari = function (t) { return String(t || '').split(/\r?\n/).map(function (x) { return x.replace(/^\s*(\d+[.)]|[-•*])\s*/, '').trim(); }).filter(Boolean); };
+  const ol = function (t) { const a = barisDari(t); return a.length ? '<ol>' + a.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' : kosong; };
   const bagian = function (judul, isi) { return '<h2>' + esc(judul) + '</h2>' + isi; };
-  const baris = function (l, x) { return '<tr><td class="l">' + esc(l) + '</td><td>' + v(x) + '</td></tr>'; };
-  const tp = String(d.tp || '').split(/\r?\n/).map(function (x) { return x.replace(/^\s*(\d+[.)]|[-•*])\s*/, '').trim(); }).filter(Boolean);
-  const dimensi = (d.dimensi || []);
+  const kv = function (l, x) { return '<tr><td class="l">' + esc(l) + '</td><td class="t">:</td><td>' + v(x) + '</td></tr>'; };
+  const fase = d.fase || FASE_DARI_KELAS[d.kelas] || '';
   const tgl = tanggalPanjang(d.tanggal_dokumen) || tanggalPanjang(hariIniIso());
+  const jml = Math.max(1, Math.min(MAKS_PERTEMUAN, Number(d.jumlah_pertemuan) || 1));
+  const jp = (/(\d+)\s*JP/i.exec(d.alokasi_waktu || '') || [])[1];
 
-  const kop = '<table class="kop"><tr>' + (s.logo_data ? '<td class="logo"><img src="' + esc(s.logo_data) + '" alt=""></td>' : '') +
-    '<td><div class="nama">' + esc(s.nama_sekolah || 'Nama Sekolah') + '</div><div class="alamat">' + esc(s.alamat_sekolah || '') + '</div></td>' + (s.logo_data ? '<td class="logo"></td>' : '') + '</tr></table><hr class="kop">';
+  // Tabel dengan baris "kolom | kolom | kolom".
+  const tabel3 = function (t) {
+    const baris = String(t || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { return x.split('|').map(function (c) { return c.trim(); }); });
+    if (!baris.length) return kosong;
+    return '<table class="b"><tr><th style="width:26%">Dimensi</th><th style="width:34%">Elemen yang Dikembangkan</th><th>Contoh Perilaku</th></tr>' +
+      baris.map(function (c) { return '<tr><td>' + v(c[0]) + '</td><td>' + v(c[1]) + '</td><td>' + v(c[2]) + '</td></tr>'; }).join('') + '</table>';
+  };
+  const rubrik = function (t) {
+    const baris = String(t || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (!baris.length) return '';
+    return '<p><b>Rubrik Penilaian</b></p><table class="b"><tr><th style="width:12%">Skor</th><th>Kriteria</th></tr>' + baris.map(function (x) {
+      const i = x.indexOf('|');
+      return '<tr><td class="c"><b>' + esc(i > 0 ? x.slice(0, i).trim() : '') + '</b></td><td>' + esc(i > 0 ? x.slice(i + 1).trim() : x) + '</td></tr>';
+    }).join('') + '</table>';
+  };
 
-  const body = kop + '<h1>RENCANA PEMBELAJARAN MENDALAM (RPM)</h1>' +
-    bagian('A. Identifikasi', '<table class="id">' +
-      baris('Satuan pendidikan', s.nama_sekolah) + baris('Nama guru', s.nama_guru) + baris('Mata pelajaran', d.mapel) +
-      baris('Kelas / Fase', d.kelas ? 'Kelas ' + d.kelas + (d.fase ? ' / Fase ' + d.fase : '') : '') + baris('Semester', d.semester) +
-      baris('Tahun pelajaran', d.tahun_pelajaran) + baris('Materi / topik', d.materi) + baris('Alokasi waktu', d.alokasi_waktu) +
-      baris('Sarana dan prasarana', d.sarana) + '</table><h3>Karakteristik murid</h3>' + teksKeHtml(d.karakteristik_murid)) +
-    bagian('B. Capaian Pembelajaran', teksKeHtml(d.cp)) +
-    bagian('C. Tujuan Pembelajaran', tp.length ? '<ol>' + tp.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' : '<p class="kosong">-</p>') +
-    bagian('D. Dimensi Profil Lulusan', dimensi.length ? '<ul>' + dimensi.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<p class="kosong">-</p>') +
-    bagian('E. Praktik Pedagogis', '<table class="id">' + baris('Model pembelajaran', d.model) + baris('Metode', d.metode) + baris('Pendekatan', d.pendekatan) + '</table>' + teksKeHtml(d.praktik_pedagogis)) +
-    bagian('F. Lingkungan Pembelajaran', teksKeHtml(d.lingkungan)) +
-    bagian('G. Pemanfaatan Digital', teksKeHtml(d.digital)) +
-    bagian('H. Pengalaman Belajar', '<h3>Memahami</h3>' + teksKeHtml(d.pengalaman_memahami) + '<h3>Mengaplikasikan</h3>' + teksKeHtml(d.pengalaman_mengaplikasikan) + '<h3>Merefleksikan</h3>' + teksKeHtml(d.pengalaman_merefleksikan)) +
-    bagian('I. Langkah Kegiatan Pembelajaran', '<h3>Pendahuluan</h3>' + teksKeHtml(d.langkah_pendahuluan) + '<h3>Inti</h3>' + teksKeHtml(d.langkah_inti) + '<h3>Penutup</h3>' + teksKeHtml(d.langkah_penutup)) +
-    bagian('J. Asesmen', '<h3>Asesmen awal</h3>' + teksKeHtml(d.asesmen_awal) + '<h3>Asesmen proses</h3>' + teksKeHtml(d.asesmen_proses) + '<h3>Asesmen akhir</h3>' + teksKeHtml(d.asesmen_akhir)) +
-    bagian('K. Refleksi Guru', teksKeHtml(d.refleksi_guru)) +
-    '<table class="ttd"><tr><td>Mengetahui,<br>Kepala Sekolah<div class="ruang"></div><b><u>' + esc(s.kepala_sekolah || '..............................') + '</u></b><br>' + (s.nip_kepala ? 'NIP. ' + esc(s.nip_kepala) : '') + '</td>' +
-    '<td>' + esc(s.kota_dokumen ? s.kota_dokumen + ', ' : '') + esc(tgl) + '<br>Guru<div class="ruang"></div><b><u>' + esc(s.nama_guru || '..............................') + '</u></b><br>' + (s.nip ? 'NIP. ' + esc(s.nip) : '') + '</td></tr></table>';
+  const tp = barisDari(d.tp);
+  const dl = [['Meaningful Learning', d.dl_meaningful], ['Joyful Learning', d.dl_joyful], ['Mindful Learning', d.dl_mindful]].filter(function (x) { return String(x[1] || '').trim(); });
+  const pendekatan = dl.length ? dl.map(function (x) { return '<p><b>' + esc(x[0]) + '</b><br>' + esc(x[1]) + '</p>'; }).join('') : v(d.pendekatan);
+  const baris = function (l, isi) { return '<tr><td style="width:24%"><b>' + esc(l) + '</b></td><td>' + isi + '</td></tr>'; };
 
-  return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>RPM ' + esc(d.mapel || '') + '</title><style>' + CSS_DOKUMEN + '</style></head><body>' + body + '</body></html>';
+  const pertemuan = function (no) {
+    const p = parsePertemuanRpm(d['pertemuan_' + no]);
+    if (no > 1 && !p.tahap.length && !p.materi) return '';
+    let n = 0;
+    const rows = p.tahap.map(function (t) {
+      const isi = t.baris.map(function (b) {
+        if (b.fase !== undefined) return '<p class="fase"><b>' + esc(b.fase) + '</b></p>';
+        n++;
+        return '<p class="lg">' + n + '.&nbsp;&nbsp;' + (b.tag ? '<b>(' + esc(b.tag) + ')</b> ' : '') + esc(b.k) + '</p>';
+      }).join('');
+      return '<tr><td><b>' + esc(t.nama) + '</b></td><td>' + (isi || kosong) + '</td><td class="c">' + esc(t.menit) + '</td></tr>';
+    }).join('');
+    return '<h3>Pertemuan ' + no + (jp ? ' (' + esc(jp) + ' JP)' : '') + '</h3>' + (p.materi ? '<p><b>Materi: ' + esc(p.materi) + '</b></p>' : '') +
+      '<table class="b"><tr><th style="width:16%">Tahapan</th><th>Aktivitas Pembelajaran</th><th style="width:13%">Alokasi Waktu</th></tr>' + (rows || '<tr><td colspan="3">-</td></tr>') + '</table>';
+  };
+  let semuaPertemuan = '';
+  for (let i = 1; i <= jml; i++) semuaPertemuan += pertemuan(i);
+
+  const nip = function (x) { return 'NIP. ' + (String(x || '').trim() ? esc(String(x).trim()) : '-'); };
+  const nama = function (x) {
+    const t = String(x || '').trim();
+    const k = t.indexOf(',');   // hanya nama yang huruf besar; gelar (S.Pd., dst.) dibiarkan
+    return '<b><u>' + esc(t ? (k > 0 ? t.slice(0, k).toUpperCase() + t.slice(k) : t.toUpperCase()) : '..............................') + '</u></b>';
+  };
+
+  const identitas = '<table class="kv">' + kv('Nama Penyusun', s.nama_guru) + kv('Satuan Pendidikan', s.nama_sekolah) + kv('Mata Pelajaran', d.mapel) +
+    kv('Kelas/Fase', d.kelas ? (KELAS_ROMAWI[d.kelas] || d.kelas) + (fase ? ' / ' + fase : '') : '') + kv('Bab/Topik', d.materi) + kv('Alokasi Waktu', d.alokasi_waktu) + '</table>';
+
+  const body = '<h1>RENCANA PEMBELAJARAN MENDALAM (RPM)</h1>' + identitas +
+    bagian('A. IDENTIFIKASI MURID', '<table class="b"><tr><th style="width:24%">Kategori</th><th>Deskripsi</th></tr>' +
+      '<tr><td><b>Pengetahuan Awal</b></td><td>' + v(d.identifikasi_pengetahuan) + '</td></tr>' +
+      '<tr><td><b>Minat</b></td><td>' + v(d.identifikasi_minat) + '</td></tr>' +
+      '<tr><td><b>Kebutuhan Belajar</b></td><td>' + v(d.identifikasi_kebutuhan) + '</td></tr></table>') +
+    bagian('B. MATERI PEMBELAJARAN', ol(d.materi_rinci)) +
+    bagian('C. DIMENSI PROFIL LULUSAN', tabel3(d.dimensi_tabel)) +
+    bagian('D. DESAIN PEMBELAJARAN', '<table class="b"><tr><th style="width:24%">Komponen</th><th>Deskripsi</th></tr>' +
+      baris('Capaian Pembelajaran', v(d.cp)) + baris('Lintas Disiplin Ilmu', v(d.lintas_disiplin)) +
+      baris('Tujuan Pembelajaran', tp.length ? '<ol>' + tp.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' : '-') +
+      baris('Model Pembelajaran', v(d.model)) + baris('Pendekatan Deep Learning', pendekatan) + baris('Metode & Strategi', v(d.metode)) +
+      baris('Pemanfaatan Digital', v(d.digital)) + '</table>') +
+    bagian('E. PENGALAMAN PEMBELAJARAN', semuaPertemuan) +
+    bagian('F. ASESMEN', '<p><b>1. Asesmen Diagnostik</b></p>' + teksKeHtml(d.asesmen_diagnostik) +
+      '<p><b>2. Asesmen Formatif</b></p>' + teksKeHtml(d.asesmen_formatif) + rubrik(d.rubrik_formatif) +
+      '<p><b>3. Asesmen Sumatif</b></p>' + teksKeHtml(d.asesmen_sumatif)) +
+    bagian('G. PENGAYAAN DAN REMEDIAL', '<p><b>Pengayaan</b></p><p>Peserta didik yang telah mencapai ketuntasan diberikan kegiatan berikut.</p>' + ol(d.pengayaan) +
+      '<p><b>Remedial</b></p><p>Peserta didik yang belum mencapai ketuntasan memperoleh bimbingan melalui kegiatan berikut.</p>' + ol(d.remedial)) +
+    bagian('H. REFLEKSI', '<p><b>Refleksi Peserta Didik</b></p>' + ol(d.refleksi_murid) + '<p><b>Refleksi Guru</b></p>' + ol(d.refleksi_guru)) +
+    '<table class="ttd"><tr><td>Mengetahui,<br>Kepala ' + esc(s.nama_sekolah || '') + '<div class="ruang"></div>' + nama(s.kepala_sekolah) + '<br>' + nip(s.nip_kepala) + '</td>' +
+    '<td>' + esc(s.kota_dokumen ? s.kota_dokumen + ', ' : '') + esc(tgl) + '<br>Guru ' + (d.kelas ? 'Kelas ' + esc(String(KELAS_ROMAWI[d.kelas] || d.kelas).split(' ')[0]) : 'Mata Pelajaran') +
+    '<div class="ruang"></div>' + nama(s.nama_guru) + '<br>' + nip(s.nip) + '</td></tr></table>';
+
+  return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>RPM ' + esc(d.mapel || '') + '</title><style>' + CSS_RPM + '</style></head><body>' + body + '</body></html>';
 }
 
 // ---------- Editor ----------
@@ -179,21 +301,22 @@ async function editorRpm(root, param) {
       try { isi = JSON.parse(row.data_json || '{}'); } catch (e) { isi = {}; }
       d = Object.assign({}, isi);
       KOLOM_RPM.forEach(function (k) { d[k] = row[k]; });
+      migrasiRpmLama(d);
     } catch (err) {
       root.innerHTML = '<div class="kartu">' + htmlGalat(err.message) + '<p style="text-align:center;padding-bottom:20px"><a class="btn btn-garis" href="#/rpm">Kembali ke daftar RPM</a></p></div>';
       return;
     }
   } else {
-    d = { semester: s.semester || '', tahun_pelajaran: s.tahun_pelajaran || '', status: 'Draft', tanggal_dokumen: '', dimensi: [] };
+    d = { semester: s.semester || '', tahun_pelajaran: s.tahun_pelajaran || '', status: 'Draft', tanggal_dokumen: '', jumlah_pertemuan: '1' };
   }
 
   root.innerHTML =
     '<div class="judul-halaman"><div><a href="#/rpm" class="kecil" style="text-decoration:none">← Daftar RPM</a><h1>' + (id ? 'Edit RPM' : 'Buat RPM baru') + '</h1>' +
     '<p>Isi bagian yang Anda ketahui. Bagian lain dapat dibantu AI, lalu diperiksa sebelum disimpan.</p></div>' +
     '<span class="chip" id="status-simpan">' + (id ? 'Tersimpan' : 'Belum disimpan') + '</span></div>' +
-    '<div class="banner-tahap" id="info-ai" hidden><div class="titik">' + ikon('sparkles') + '</div><div><h4>Isi dari AI belum diperiksa</h4><p>Cocokkan CP dengan dokumen resmi, periksa kegiatan agar sesuai kelas Anda, lalu simpan.</p></div></div>' +
+    '<div class="banner-tahap" id="info-ai" hidden><div class="titik">' + ikon('sparkles') + '</div><div><h4>Isi dari AI belum diperiksa</h4><p>Identifikasi murid hanya gambaran umum, sesuaikan dengan kelas Anda. Cocokkan CP dengan dokumen resmi, periksa kegiatan dan asesmen, lalu simpan.</p></div></div>' +
     '<form id="form-rpm" novalidate>' + htmlFormRpm(d) +
-    '<section class="kartu bagian-form"><div class="kartu-kepala"><div class="kepala-judul"><div class="titik">' + ikon('flag') + '</div><div><h3>Status dokumen</h3><p>Dokumen Final harus memiliki CP, TP, tahun pelajaran, semester, dan langkah inti.</p></div></div></div>' +
+    '<section class="kartu bagian-form"><div class="kartu-kepala"><div class="kepala-judul"><div class="titik">' + ikon('flag') + '</div><div><h3>Status dokumen</h3><p>Dokumen Final harus memiliki CP, TP, tahun pelajaran, semester, dan pengalaman pembelajaran pertemuan 1.</p></div></div></div>' +
     '<div class="kartu-isi"><div class="form-grid"><div class="field"><label for="f-status">Status</label><select class="pilih" id="f-status"><option' + (d.status !== 'Final' ? ' selected' : '') + '>Draft</option><option' + (d.status === 'Final' ? ' selected' : '') + '>Final</option></select></div></div></div></section>' +
     '<div class="aksi-form">' +
     '<a class="btn btn-garis" href="#/rpm">Kembali</a>' +
@@ -210,7 +333,6 @@ async function editorRpm(root, param) {
   function ambilNilai() {
     const o = {};
     ids.forEach(function (k) { o[k] = $f(k).value.trim(); });
-    o.dimensi = Array.prototype.map.call(root.querySelectorAll('input[name="dimensi"]:checked'), function (c) { return c.value; });
     o.status = $f('status').value;
     return o;
   }
@@ -231,7 +353,7 @@ async function editorRpm(root, param) {
     if (o.status === 'Final') {
       if (!o.cp) g.cp = 'CP wajib diisi untuk dokumen Final.';
       if (!o.tp) g.tp = 'TP wajib diisi untuk dokumen Final.';
-      if (!o.langkah_inti) g.langkah_inti = 'Langkah inti wajib diisi untuk dokumen Final.';
+      if (!o.pertemuan_1) g.pertemuan_1 = 'Pengalaman pembelajaran pertemuan 1 wajib diisi untuk dokumen Final.';
       if (!o.tahun_pelajaran) g.tahun_pelajaran = 'Tahun pelajaran wajib diisi untuk dokumen Final.';
       if (!o.semester) g.semester = 'Pilih semester untuk dokumen Final.';
     }
@@ -255,6 +377,13 @@ async function editorRpm(root, param) {
   });
   $f('fase').addEventListener('change', function () { delete $f('fase').dataset.otomatis; });
   if (!d.fase && d.kelas) $f('fase').value = FASE_DARI_KELAS[d.kelas] || '';
+  function aturPertemuan() {
+    const n = Math.min(MAKS_PERTEMUAN, Number($f('jumlah_pertemuan').value) || 1);
+    for (let i = 1; i <= MAKS_PERTEMUAN; i++) root.querySelector('#w-pertemuan_' + i).style.display = i <= n ? '' : 'none';
+  }
+  $f('jumlah_pertemuan').addEventListener('change', aturPertemuan);
+  if (!$f('jumlah_pertemuan').value) $f('jumlah_pertemuan').value = '1';
+  aturPertemuan();
 
   async function simpan() {
     const o = ambilNilai();
@@ -268,7 +397,8 @@ async function editorRpm(root, param) {
     }
     if (!o.judul) { o.judul = ('RPM ' + o.mapel + ' Kelas ' + o.kelas + ' - ' + o.materi).slice(0, 200); $f('judul').value = o.judul; }
     if (!o.fase) { o.fase = FASE_DARI_KELAS[o.kelas] || ''; $f('fase').value = o.fase; }
-    const isi = Object.assign({ versi: 1 }, o);
+    const isi = Object.assign({ versi: 2 }, o, turunanLamaRpm(o));
+    if (o.dl_meaningful || o.dl_joyful || o.dl_mindful) isi.pendekatan = 'Pembelajaran mendalam (bermakna, menggembirakan, berkesadaran)';
     KOLOM_RPM.forEach(function (k) { delete isi[k]; });
     const json = JSON.stringify(isi);
     if (json.length > 48000) { toast('Isi RPM terlalu panjang untuk disimpan. Ringkas beberapa bagian.', 'galat'); return false; }
@@ -299,7 +429,7 @@ async function editorRpm(root, param) {
 
   function peringatIdentitas() {
     const p = Aplikasi.pengaturan || {};
-    if (!p.nama_guru || !p.nama_sekolah) toast('Lengkapi identitas guru dan sekolah di Pengaturan agar kop dan tanda tangan terisi.', 'info');
+    if (!p.nama_guru || !p.nama_sekolah) toast('Lengkapi identitas guru dan sekolah di Pengaturan agar identitas dan tanda tangan terisi.', 'info');
   }
   const htmlSaatIni = function () { return htmlDokumenRpm(ambilNilai(), Aplikasi.pengaturan); };
 
@@ -345,52 +475,91 @@ async function editorRpm(root, param) {
   // ---------- AI ----------
   function masukanAi(o) {
     const m = {};
-    ['mapel', 'kelas', 'fase', 'semester', 'tahun_pelajaran', 'materi', 'alokasi_waktu', 'karakteristik_murid', 'model', 'metode', 'pendekatan', 'sarana', 'cp', 'tp'].forEach(function (k) { m[k] = o[k]; });
-    m.dimensi = o.dimensi;
+    KUNCI_AI_RPM.forEach(function (k) { m[k] = o[k]; });
     return m;
   }
   function wajibDasar(o) {
     const g = {};
     if (!o.mapel) g.mapel = 'Isi mata pelajaran terlebih dahulu.';
     if (!o.kelas) g.kelas = 'Pilih kelas terlebih dahulu.';
-    if (!o.materi) g.materi = 'Isi materi terlebih dahulu.';
+    if (!o.materi) g.materi = 'Isi bab / topik terlebih dahulu.';
     return g;
   }
   function setNilai(k, v) { $f(k).value = v; }
+  function jumlahPertemuan(o) { return Math.min(MAKS_PERTEMUAN, Number(o.jumlah_pertemuan) || 1); }
+  function sudahAdaKegiatan(o) {
+    for (let i = 1; i <= jumlahPertemuan(o); i++) if (/^==/m.test(o['pertemuan_' + i] || '')) return true;
+    return false;
+  }
+  function selesaiAi(pesan) {
+    root.querySelector('#info-ai').hidden = false;
+    tandaiUbah();
+    toast(pesan, 'sukses');
+  }
 
-  root.querySelector('#ai-tp').addEventListener('click', async function (e) {
+  root.querySelector('#ai-dasar').addEventListener('click', async function (e) {
     const tombol = e.currentTarget; // e.currentTarget menjadi null setelah await, jadi disimpan dulu
     const o = ambilNilai();
     const g = wajibDasar(o);
     tampilGalat(g);
-    if (Object.keys(g).length) { toast('Isi mata pelajaran, kelas, dan materi terlebih dahulu.', 'galat'); return; }
-    if (o.tp && !(await konfirmasi({ judul: 'Ganti tujuan pembelajaran?', pesan: 'Tujuan pembelajaran yang sudah Anda tulis akan diganti dengan usulan AI.', ya: 'Ganti' }))) return;
+    if (Object.keys(g).length) { toast('Isi mata pelajaran, kelas, dan bab / topik terlebih dahulu.', 'galat'); return; }
+    if (ID_DASAR.some(function (k) { return o[k]; }) && !(await konfirmasi({ judul: 'Ganti bagian dasar?', pesan: 'Isian bagian dasar yang sudah Anda tulis (kecuali CP) akan diganti dengan usulan AI.', ya: 'Ganti' }))) return;
     await denganLoading(tombol, async function () {
-      const h = await Api.panggil('aiRpm', { tugas: 'cp_tp', masukan: masukanAi(o) }, { timeout: 120000 });
+      const h = await Api.panggil('aiRpm', { tugas: 'dasar', masukan: masukanAi(o) }, { timeout: 120000 });
       if (!h.ok) { toast(h.pesan, 'galat'); return; }
-      setNilai('tp', h.data.tp.join('\n'));
-      if (h.data.cp_usulan && !o.cp) setNilai('cp', h.data.cp_usulan);
-      root.querySelector('#info-ai').hidden = false;
-      tandaiUbah();
-      toast('Usulan AI sudah masuk. Periksa dan edit sebelum menyimpan.', 'sukses');
+      const x = h.data;
+      ID_DASAR.forEach(function (k) { setNilai(k, k === 'materi_rinci' ? (x.materi_rinci || '') : (x[k] || '')); });
+      if (x.cp_usulan && !o.cp) setNilai('cp', x.cp_usulan);
+      if (x.model_usulan && !o.model) setNilai('model', x.model_usulan);
+      if (x.metode_usulan && !o.metode) setNilai('metode', x.metode_usulan);
+      (x.pembagian_pertemuan || []).forEach(function (materi, i) {
+        const el = $f('pertemuan_' + (i + 1));
+        if (el && !/^==/m.test(el.value)) el.value = 'Materi: ' + materi;
+      });
+      selesaiAi('Usulan AI sudah masuk. Periksa dan edit sebelum menyimpan.');
     });
   });
 
-  root.querySelector('#ai-draf').addEventListener('click', async function (e) {
+  root.querySelector('#ai-pengalaman').addEventListener('click', async function (e) {
+    const tombol = e.currentTarget;
+    const o = ambilNilai();
+    const g = wajibDasar(o);
+    if (!o.tp) g.tp = 'Isi atau susun Tujuan Pembelajaran terlebih dahulu.';
+    if (!o.model) g.model = 'Isi model pembelajaran terlebih dahulu.';
+    tampilGalat(g);
+    if (Object.keys(g).length) { toast(g.tp || g.model || 'Isi mata pelajaran, kelas, dan bab / topik terlebih dahulu.', 'galat'); return; }
+    if (sudahAdaKegiatan(o) && !(await konfirmasi({ judul: 'Ganti pengalaman pembelajaran?', pesan: 'Kegiatan yang sudah Anda tulis pada pertemuan yang tampil akan diganti dengan draf AI.', ya: 'Ganti' }))) return;
+    const n = jumlahPertemuan(o);
+    await denganLoading(tombol, async function () {
+      for (let i = 1; i <= n; i++) {
+        const m = masukanAi(ambilNilai());
+        m.pertemuan_ke = i;
+        m.materi_pertemuan = parsePertemuanRpm($f('pertemuan_' + i).value).materi;
+        const h = await Api.panggil('aiRpm', { tugas: 'pengalaman', masukan: m }, { timeout: 120000 });
+        if (!h.ok) { toast('Pertemuan ' + i + ': ' + h.pesan, 'galat'); if (i > 1) { root.querySelector('#info-ai').hidden = false; tandaiUbah(); } return; }
+        setNilai('pertemuan_' + i, h.data.teks);
+        tandaiUbah();
+        if (i < n) toast('Pertemuan ' + i + ' dari ' + n + ' selesai. Melanjutkan...', 'info');
+      }
+      selesaiAi('Draf pengalaman belajar sudah masuk. Periksa dan sesuaikan dengan kelas Anda.');
+    });
+  });
+
+  root.querySelector('#ai-asesmen').addEventListener('click', async function (e) {
     const tombol = e.currentTarget;
     const o = ambilNilai();
     const g = wajibDasar(o);
     if (!o.tp) g.tp = 'Isi atau susun Tujuan Pembelajaran terlebih dahulu.';
     tampilGalat(g);
-    if (Object.keys(g).length) { toast(g.tp || 'Isi mata pelajaran, kelas, dan materi terlebih dahulu.', 'galat'); return; }
-    if (ID_DRAF.some(function (k) { return o[k]; }) && !(await konfirmasi({ judul: 'Ganti rancangan pembelajaran?', pesan: 'Bagian rancangan yang sudah Anda tulis akan diganti dengan draf AI.', ya: 'Ganti' }))) return;
+    if (Object.keys(g).length) { toast(g.tp || 'Isi mata pelajaran, kelas, dan bab / topik terlebih dahulu.', 'galat'); return; }
+    if (ID_ASESMEN.some(function (k) { return o[k]; }) && !(await konfirmasi({ judul: 'Ganti asesmen dan refleksi?', pesan: 'Bagian asesmen, pengayaan, remedial, dan refleksi yang sudah Anda tulis akan diganti dengan draf AI.', ya: 'Ganti' }))) return;
     await denganLoading(tombol, async function () {
-      const h = await Api.panggil('aiRpm', { tugas: 'draf', masukan: masukanAi(o) }, { timeout: 120000 });
+      const m = masukanAi(o);
+      m.kegiatan_ringkas = (o.pertemuan_1 || '').slice(0, 1400);
+      const h = await Api.panggil('aiRpm', { tugas: 'asesmen', masukan: m }, { timeout: 120000 });
       if (!h.ok) { toast(h.pesan, 'galat'); return; }
-      ID_DRAF.forEach(function (k) { setNilai(k, h.data[k] || ''); });
-      root.querySelector('#info-ai').hidden = false;
-      tandaiUbah();
-      toast('Draf AI sudah masuk. Periksa dan sesuaikan dengan kelas Anda.', 'sukses');
+      ID_ASESMEN.forEach(function (k) { setNilai(k, h.data[k] || ''); });
+      selesaiAi('Draf asesmen dan refleksi sudah masuk. Periksa sebelum menyimpan.');
     });
   });
 }
