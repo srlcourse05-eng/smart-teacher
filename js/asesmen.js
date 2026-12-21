@@ -19,12 +19,12 @@ const LABEL_SOAL = {
   'Proyek': { opsi: '', kunci: 'Kriteria keberhasilan' }
 };
 const PETUNJUK_BENTUK = {
-  'Pilihan Ganda': 'Pilihlah satu jawaban yang paling benar dengan melingkari hurufnya.',
+  'Pilihan Ganda': 'Pilihlah jawaban yang paling tepat dengan memberi tanda silang (X) pada hurufnya!',
   'Pilihan Ganda Kompleks': 'Pilihlah lebih dari satu jawaban yang benar dengan memberi tanda centang.',
   'Benar/Salah': 'Tentukan setiap pernyataan Benar atau Salah dengan memberi tanda centang.',
   'Menjodohkan': 'Jodohkan pernyataan di kiri dengan jawaban di kanan dengan menuliskan huruf yang tepat.',
-  'Isian Singkat': 'Isilah titik-titik dengan jawaban yang tepat.',
-  'Uraian': 'Jawablah pertanyaan berikut dengan lengkap.',
+  'Isian Singkat': 'Isilah titik-titik berikut dengan jawaban yang tepat!',
+  'Uraian': 'Jawablah pertanyaan berikut dengan jelas dan benar!',
   'Praktik': 'Kerjakan kegiatan praktik berikut sesuai arahan guru.',
   'Proyek': 'Kerjakan tugas proyek berikut sesuai arahan guru.'
 };
@@ -146,48 +146,188 @@ function bungkusAsesmen(d, isi, tambahCss) {
   return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Asesmen ' + esc(d.mapel || '') + '</title><style>' + CSS_DOKUMEN + cssAsesmen(d) + (tambahCss || '') + '</style></head><body>' + isi + '</body></html>';
 }
 
+// ===== BLOK: LEMBAR_SOAL_1_HALAMAN =====
 // Lembar soal murid: TIDAK memuat kunci, pembahasan, maupun rubrik.
-function htmlLembarSoal(d, s) {
+// Desain satu lembar A4: banner judul, kotak identitas, bilah bagian berwarna, soal pilihan ganda dua kolom, dan kotak jawaban.
+// Ukuran huruf dipilih otomatis dari jumlah dan panjang soal agar seluruh soal muat pada satu halaman.
+const TINGKAT_LEMBAR = [
+  { f: 10.5, u: 3 }, { f: 10, u: 3 }, { f: 9.5, u: 2 }, { f: 9, u: 2 }, { f: 8.5, u: 2 }, { f: 8, u: 2 }, { f: 7.5, u: 1 }
+];
+const TINGGI_LEMBAR_PT = 277 * 2.835 * 0.93;  // tinggi isi A4 (margin 10 mm) dikurangi cadangan 7%
+const LEBAR_LEMBAR_PT = 190 * 2.835;
+const TITIK_ISIAN = '\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026';
+
+function barisTeksLembar_(t, f, w) { return Math.max(1, Math.ceil(String(t || '').length * f * 0.52 / w)); }
+function opsiDuaKolom_(opsi) { return opsi.length > 1 && opsi.every(function (o) { return o.length <= 20; }); }
+
+// Mengelompokkan soal menurut bentuk dengan nomor berurutan.
+function kelompokSoalLembar_(d) {
   const soal = soalTerisi(d);
-  let isi = kepalaAsesmen(d, s, 'LEMBAR ' + String(d.jenis || 'ASESMEN').toUpperCase()) +
-    '<table class="idn"><tr><td class="l">Nama murid</td><td colspan="3">&nbsp;</td></tr>' +
-    '<tr><td class="l">Kelas</td><td class="v">' + esc(d.kelas || '') + '&nbsp;</td><td class="l">Hari / tanggal</td><td class="v">&nbsp;</td></tr>' +
-    '<tr><td class="l">Materi</td><td class="v">' + esc(d.materi || '') + '&nbsp;</td><td class="l">Waktu</td><td class="v">' + esc(d.alokasi_waktu || '') + '&nbsp;</td></tr></table>';
-  if (d.instruksi) isi += '<p class="label">Petunjuk umum</p><table class="kotak"><tr><td>' + teksKeHtml(d.instruksi) + '</td></tr></table>';
   let no = 0;
-  let abjad = 0;
+  const hasil = [];
   BENTUK_SOAL.forEach(function (b) {
-    const grup = soal.filter(function (x) { return x.b === b; });
-    if (!grup.length) return;
-    isi += '<p class="grup">' + huruf(abjad++) + '. ' + esc(b) + '</p><p class="pet">' + esc(PETUNJUK_BENTUK[b]) + '</p>';
-    grup.forEach(function (x) {
-      no++;
-      const opsi = barisLkm(x.o);
-      let badan = '<p style="margin:0">' + esc(x.s) + '</p>';
-      if (b === 'Pilihan Ganda') {
-        badan += '<table class="opsi">' + opsi.map(function (o, i) { return '<tr><td class="h">' + huruf(i) + '.</td><td>' + esc(o) + '</td></tr>'; }).join('') + '</table>';
-      } else if (b === 'Pilihan Ganda Kompleks') {
-        badan += '<table class="opsi">' + opsi.map(function (o, i) { return '<tr><td class="h">[&nbsp;&nbsp;]</td><td>' + huruf(i) + '. ' + esc(o) + '</td></tr>'; }).join('') + '</table>';
-      } else if (b === 'Benar/Salah') {
-        badan += '<table class="bs"><tr><th>Pernyataan</th><th>Benar</th><th>Salah</th></tr>' + opsi.map(function (o) { return '<tr><td>' + esc(o) + '</td><td class="c">&nbsp;</td><td class="c">&nbsp;</td></tr>'; }).join('') + '</table>';
-      } else if (b === 'Menjodohkan') {
-        const j = susunJodoh(x.o);
-        let tr = '';
-        for (let i = 0; i < j.kiri.length; i++) tr += '<tr><td class="k">' + (i + 1) + '. ' + esc(j.kiri[i]) + '</td><td class="t">(&nbsp;&nbsp;&nbsp;)</td><td>' + huruf(i) + '. ' + esc(j.kanan[i]) + '</td></tr>';
-        badan += '<table class="jodoh">' + tr + '</table>';
-      } else if (b === 'Isian Singkat') {
-        badan += htmlGaris(1);
-      } else if (b === 'Uraian') {
-        badan += htmlGaris(4);
-      } else {
-        badan += '<table class="kotak" style="margin-top:6px"><tr><td style="height:110px">&nbsp;</td></tr></table>';
-      }
-      isi += '<table class="soal"><tr><td class="ns">' + no + '</td><td class="isi">' + badan + '</td></tr></table>';
-    });
+    const items = soal.filter(function (x) { return x.b === b; }).map(function (x) { return { x: x, no: ++no }; });
+    if (items.length) hasil.push({ b: b, items: items });
   });
-  if (!no) isi += '<p>Belum ada soal.</p>';
-  return bungkusAsesmen(d, isi + '<p class="semangat">Selamat mengerjakan!</p>');
+  return hasil;
 }
+
+function tinggiSoalLembar_(x, b, tk, w) {
+  const f = tk.f, lh = f * 1.38;
+  const batang = barisTeksLembar_(x.s, f, w - 18) * lh;
+  const opsi = barisLkm(x.o);
+  if (b === 'Pilihan Ganda' || b === 'Pilihan Ganda Kompleks') {
+    const baris = b === 'Pilihan Ganda' && opsiDuaKolom_(opsi) ? Math.ceil(opsi.length / 2) : opsi.length;
+    return batang + baris * lh + f * 0.7 + 2;
+  }
+  if (b === 'Benar/Salah') return batang + (opsi.length + 1) * (lh + 5) + f * 0.7;
+  if (b === 'Menjodohkan') return batang + Math.max(1, opsi.length) * (lh + 3) + f * 0.7;
+  if (b === 'Isian Singkat') return barisTeksLembar_(String(x.s || '') + ' ' + TITIK_ISIAN, f, w - 18) * lh + f * 0.8;
+  const garis = tk.u + (b === 'Uraian' ? 0 : 1);
+  return batang + garis * lh * 1.7 + 10 + f * 0.9;
+}
+
+// Membagi daftar tinggi menjadi dua kolom seimbang; mengembalikan jumlah soal di kolom kiri.
+function bagiKolomLembar_(tinggi) {
+  if (tinggi.length < 2) return tinggi.length;
+  const total = tinggi.reduce(function (a, h) { return a + h; }, 0);
+  let acc = 0, kiri = 0;
+  while (kiri < tinggi.length - 1 && acc < total / 2) { acc += tinggi[kiri]; kiri++; }
+  return kiri;
+}
+
+function tinggiLembar_(d, tk) {
+  const f = tk.f, lh = f * 1.38;
+  const W = LEBAR_LEMBAR_PT - 4, kolom = LEBAR_LEMBAR_PT / 2 - 14;
+  let h = 62 + 3 * (lh + 6) + 20 + 30; // banner, kotak identitas, footer
+  if (d.instruksi) h += barisTeksLembar_(d.instruksi, f - 0.5, W) * lh + 8;
+  kelompokSoalLembar_(d).forEach(function (g) {
+    h += lh * 2.2 + 12; // bilah bagian
+    if (g.b === 'Pilihan Ganda' || g.b === 'Pilihan Ganda Kompleks') {
+      const t = g.items.map(function (i) { return tinggiSoalLembar_(i.x, g.b, tk, kolom); });
+      const k = bagiKolomLembar_(t);
+      const kiri = t.slice(0, k).reduce(function (a, v) { return a + v; }, 0);
+      const kanan = t.slice(k).reduce(function (a, v) { return a + v; }, 0);
+      h += Math.max(kiri, kanan);
+    } else {
+      g.items.forEach(function (i) { h += tinggiSoalLembar_(i.x, g.b, tk, W); });
+    }
+  });
+  return h;
+}
+
+// Memilih ukuran huruf terbesar yang masih muat satu lembar.
+function pilihTingkatLembar_(d) {
+  for (let i = 0; i < TINGKAT_LEMBAR.length; i++) {
+    if (tinggiLembar_(d, TINGKAT_LEMBAR[i]) * 0.92 <= TINGGI_LEMBAR_PT) return { tk: TINGKAT_LEMBAR[i], muat: true };
+  }
+  return { tk: TINGKAT_LEMBAR[TINGKAT_LEMBAR.length - 1], muat: false };
+}
+
+function muatSatuLembar(d) { return pilihTingkatLembar_(d).muat; }
+
+function cssLembarSoal_(d, tk) {
+  const t = TEMA_LKM[d.tema] || TEMA_LKM['Biru Ceria'] || { utama: '#1e40af', terang: '#dbeafe' };
+  const f = tk.f;
+  return '@page{size:A4;margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;font-size:' + f + 'pt;line-height:1.35;color:#111}' +
+    'table{border-collapse:collapse;width:99%}td{vertical-align:top;padding:0}' +
+    'table.as-banner td{vertical-align:middle}td.as-sisi{width:58pt;text-align:center;font-size:20pt;color:' + t.utama + '}td.as-sisi img{max-height:46pt;max-width:54pt}' +
+    'td.as-judul{background:' + t.utama + ';color:#fff;text-align:center;padding:7pt 10pt;border:2.5pt solid #111;border-radius:16px}' +
+    'td.as-judul b{display:block;font-size:' + (f + 11) + 'pt;letter-spacing:.3pt}td.as-judul span{display:block;font-size:' + (f - 1.5) + 'pt;margin-top:1pt}' +
+    'td.as-nilai{width:58pt;text-align:center}table.as-nilai-k{width:52pt;margin-left:auto;border:1.5pt solid ' + t.utama + ';border-radius:8px}table.as-nilai-k td{text-align:center;font-size:' + (f - 2) + 'pt;color:' + t.utama + ';font-weight:bold}table.as-nilai-k td.n{height:26pt;border-top:1pt solid ' + t.utama + '}' +
+    'table.as-idn{margin:7pt 0 6pt;border:1.8pt solid #111;border-radius:10px}table.as-idn>tbody>tr>td{padding:4pt 10pt;width:50%}table.as-idn>tbody>tr>td+td{border-left:1.2pt solid #111}' +
+    'table.as-idn table td{padding:1.5pt 0}td.as-l{width:76pt;font-weight:bold}td.as-t{width:10pt}td.as-v{border-bottom:.8pt solid #555}td.as-vp{}' +
+    'p.as-umum{margin:0 0 5pt;font-style:italic;font-size:' + (f - 0.5) + 'pt}' +
+    'table.as-bar{margin:' + (f * 0.6) + 'pt 0 ' + (f * 0.5) + 'pt;border:1.5pt solid ' + t.utama + ';border-radius:14px;page-break-after:avoid}' +
+    'td.as-bl{width:1%;white-space:nowrap;background:' + t.utama + ';color:#fff;font-weight:bold;font-size:' + (f + 2) + 'pt;padding:3pt 14pt 3pt 10pt;border-radius:12px 14px 14px 12px}' +
+    'td.as-bi{background:' + t.terang + ';font-style:italic;font-size:' + (f - 0.5) + 'pt;padding:3pt 10pt;vertical-align:middle}' +
+    'table.as-dua>tbody>tr>td{width:50%}table.as-dua>tbody>tr>td.k1{padding-right:10pt}table.as-dua>tbody>tr>td.k2{padding-left:10pt;border-left:1.2pt solid #444}' +
+    'table.as-it{margin:0 0 ' + (f * 0.55) + 'pt;page-break-inside:avoid}td.as-no{width:19pt;font-weight:bold;color:' + t.utama + '}' +
+    'table.as-op{margin-top:1pt}table.as-op td{padding:.4pt 6pt .4pt 0}td.as-h{width:15pt;font-weight:bold}' +
+    'table.as-bs{margin-top:2pt}table.as-bs td,table.as-bs th{border:1pt solid #555;padding:2pt 6pt}table.as-bs th{background:' + t.terang + ';color:' + t.utama + '}table.as-bs td.c,table.as-bs th.c{width:46pt;text-align:center}' +
+    'table.as-jd td{padding:1.5pt 4pt}table.as-jd td.k{width:46%}table.as-jd td.t{width:34pt;text-align:center}' +
+    'table.as-jaw{margin-top:3pt;border:1.2pt solid #111;border-radius:10px}table.as-jaw td{padding:2pt 12pt}div.as-gr{height:' + (f * 1.7) + 'pt;border-bottom:.8pt solid #777}div.as-gr.t{border-bottom:0}' +
+    'table.as-kaki{margin-top:' + (f * 0.8) + 'pt}table.as-kaki td{vertical-align:middle}td.as-gs{border-bottom:1.8pt solid #111;height:7pt}td.as-tx{width:1%;white-space:nowrap;padding:0 10pt;font-weight:bold;color:' + t.utama + '}';
+}
+
+function opsiLembar_(opsi, b) {
+  if (b === 'Pilihan Ganda Kompleks') {
+    return '<table class="as-op">' + opsi.map(function (o, i) { return '<tr><td class="as-h">[&nbsp;&nbsp;]</td><td>' + huruf(i) + '. ' + esc(o) + '</td></tr>'; }).join('') + '</table>';
+  }
+  if (opsiDuaKolom_(opsi)) {
+    let tr = '';
+    for (let i = 0; i < opsi.length; i += 2) {
+      tr += '<tr><td class="as-h">' + huruf(i) + '.</td><td style="width:44%">' + esc(opsi[i]) + '</td>' +
+        (opsi[i + 1] !== undefined ? '<td class="as-h">' + huruf(i + 1) + '.</td><td>' + esc(opsi[i + 1]) + '</td>' : '<td></td><td></td>') + '</tr>';
+    }
+    return '<table class="as-op">' + tr + '</table>';
+  }
+  return '<table class="as-op">' + opsi.map(function (o, i) { return '<tr><td class="as-h">' + huruf(i) + '.</td><td>' + esc(o) + '</td></tr>'; }).join('') + '</table>';
+}
+
+function kotakJawabLembar_(garis, tertutup) {
+  let g = '';
+  for (let i = 0; i < garis; i++) g += '<div class="as-gr' + (i === garis - 1 ? ' t' : '') + '"></div>';
+  return '<table class="as-jaw"><tr><td>' + g + '</td></tr></table>';
+}
+
+function soalLembarHtml_(x, no, b, tk) {
+  let badan = '';
+  if (b === 'Isian Singkat') {
+    const aman = esc(x.s);
+    badan = /(\.{3,}|_{3,}|\u2026+)/.test(aman) ? aman.replace(/(\.{3,}|_{3,}|\u2026+)/, TITIK_ISIAN) : aman + ' ' + TITIK_ISIAN;
+  } else {
+    badan = '<div>' + esc(x.s) + '</div>';
+    const opsi = barisLkm(x.o);
+    if (b === 'Pilihan Ganda' || b === 'Pilihan Ganda Kompleks') {
+      badan += opsiLembar_(opsi, b);
+    } else if (b === 'Benar/Salah') {
+      badan += '<table class="as-bs"><tr><th>Pernyataan</th><th class="c">Benar</th><th class="c">Salah</th></tr>' +
+        opsi.map(function (o) { return '<tr><td>' + esc(o) + '</td><td class="c">&nbsp;</td><td class="c">&nbsp;</td></tr>'; }).join('') + '</table>';
+    } else if (b === 'Menjodohkan') {
+      const j = susunJodoh(x.o);
+      let tr = '';
+      for (let i = 0; i < j.kiri.length; i++) tr += '<tr><td class="k">' + (i + 1) + '. ' + esc(j.kiri[i]) + '</td><td class="t">(&nbsp;&nbsp;&nbsp;)</td><td>' + huruf(i) + '. ' + esc(j.kanan[i]) + '</td></tr>';
+      badan += '<table class="as-jd">' + tr + '</table>';
+    } else {
+      badan += kotakJawabLembar_(tk.u + (b === 'Uraian' ? 0 : 1));
+    }
+  }
+  return '<table class="as-it"><tr><td class="as-no">' + no + '.</td><td>' + badan + '</td></tr></table>';
+}
+
+function htmlLembarSoal(d, s) {
+  s = s || {};
+  const pilih = pilihTingkatLembar_(d), tk = pilih.tk;
+  const kosong = '&nbsp;';
+  const baris = function (l, v, garis) { return '<tr><td class="as-l">' + l + '</td><td class="as-t">:</td><td class="' + (garis ? 'as-v' : 'as-vp') + '">' + (v ? esc(v) : kosong) + '</td></tr>'; };
+  const subjudul = [s.nama_sekolah, d.kelas ? 'Kelas ' + d.kelas : '', d.semester ? 'Semester ' + d.semester : '', d.tahun_pelajaran].filter(Boolean).map(esc).join(' · ');
+  const sisi = s.logo_data && /^data:image\/(png|jpeg);base64,/.test(s.logo_data) ? '<img src="' + s.logo_data + '" alt="">' : '&#9733;';
+
+  let isi = '<table class="as-banner"><tr><td class="as-sisi">' + sisi + '</td>' +
+    '<td class="as-judul"><b>Asesmen ' + esc(d.jenis || '') + '</b>' + (subjudul ? '<span>' + subjudul + '</span>' : '') + '</td>' +
+    '<td class="as-nilai"><table class="as-nilai-k"><tr><td>NILAI</td></tr><tr><td class="n">&nbsp;</td></tr></table></td></tr></table>' +
+    '<table class="as-idn"><tr><td><table>' + baris('Nama', '', true) + baris('Nomor Absen', '', true) + baris('Kelas', d.kelas, false) + '</table></td>' +
+    '<td><table>' + baris('Mata Pelajaran', d.mapel, false) + baris('Topik Materi', d.materi, false) + baris('Hari / Tanggal', '', true) + '</table></td></tr></table>';
+  if (d.instruksi) isi += '<p class="as-umum">' + teksKeHtml(d.instruksi) + '</p>';
+
+  const kelompok = kelompokSoalLembar_(d);
+  kelompok.forEach(function (g, gi) {
+    isi += '<table class="as-bar"><tr><td class="as-bl">' + huruf(gi) + '. ' + esc(g.b) + '</td><td class="as-bi">' + esc(PETUNJUK_BENTUK[g.b]) + '</td></tr></table>';
+    if (g.b === 'Pilihan Ganda' || g.b === 'Pilihan Ganda Kompleks') {
+      const t = g.items.map(function (i) { return tinggiSoalLembar_(i.x, g.b, tk, LEBAR_LEMBAR_PT / 2 - 14); });
+      const k = bagiKolomLembar_(t);
+      const sisiHtml = function (arr) { return arr.map(function (i) { return soalLembarHtml_(i.x, i.no, g.b, tk); }).join(''); };
+      isi += '<table class="as-dua"><tr><td class="k1">' + sisiHtml(g.items.slice(0, k)) + '</td><td class="k2">' + sisiHtml(g.items.slice(k)) + '</td></tr></table>';
+    } else {
+      g.items.forEach(function (i) { isi += soalLembarHtml_(i.x, i.no, g.b, tk); });
+    }
+  });
+  if (!kelompok.length) isi += '<p>Belum ada soal.</p>';
+  isi += '<table class="as-kaki"><tr><td class="as-gs"></td><td class="as-tx">&#9733; Selamat mengerjakan &#9733;</td><td class="as-gs"></td></tr></table>';
+  return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Asesmen ' + esc(d.mapel || '') + '</title><style>' + cssLembarSoal_(d, tk) + '</style></head><body>' + isi + '</body></html>';
+}
+// ===== AKHIR BLOK: LEMBAR_SOAL_1_HALAMAN =====
 
 // Kunci jawaban dan pedoman penskoran: dokumen guru, dicetak terpisah dari lembar murid.
 function htmlKunciAsesmen(d, s) {
@@ -342,7 +482,7 @@ async function editorAsesmen(root, param, rpmAwal) {
 
   function perbaruiRingkas() {
     const a = daftar.ambil();
-    root.querySelector('#ringkas-soal').textContent = a.length ? a.length + ' soal · skor maksimum ' + skorTotal(a) : '';
+    root.querySelector('#ringkas-soal').textContent = a.length ? a.length + ' soal · skor maksimum ' + skorTotal(a) + (muatSatuLembar(ambilNilai()) ? ' · muat 1 lembar' : ' · terlalu banyak untuk 1 lembar, kurangi soal') : '';
   }
   perbaruiRingkas();
 
@@ -457,7 +597,7 @@ async function editorAsesmen(root, param, rpmAwal) {
 
   form.addEventListener('submit', function (e) { e.preventDefault(); simpan(); });
   root.querySelector('#b-pratinjau').addEventListener('click', function () { if (!cekAdaSoal()) return; peringatIdentitas(); pratinjauDokumen(DOKUMEN_ASESMEN[jenisDok()].nama, htmlSaatIni()); });
-  root.querySelector('#b-cetak').addEventListener('click', function () { if (!cekAdaSoal()) return; peringatIdentitas(); cetakHtml(htmlSaatIni()); });
+  root.querySelector('#b-cetak').addEventListener('click', function () { if (!cekAdaSoal()) return; peringatIdentitas(); cetakHtml(htmlSaatIni()); if (jenisDok() === '' && !muatSatuLembar(ambilNilai())) toast('Soal terlalu banyak untuk 1 lembar. Kurangi jumlah soal agar muat.', 'info'); });
   root.querySelector('#b-pdf').addEventListener('click', async function (e) {
     const tombol = e.currentTarget;
     if (!cekAdaSoal()) return;
