@@ -3,7 +3,7 @@
 .judul-halaman h1 { font-size: 24px; }
 .judul-halaman p { color: var(--abu-500); margin-top: 4px; max-width: 640px; }
 
-.form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px 18px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; }
 .form-grid .penuh { grid-column: 1 / -1; }
 .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: var(--abu-700); }
 .field .opsional { font-weight: 500; color: var(--abu-500); }
@@ -85,3 +85,9 @@
 .tautan-pdf { text-decoration: none; color: var(--merah-600); }
 @media (max-width: 900px) { .stat-mini-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 400px) { .stat-mini-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Tahap 8: anak grid tidak boleh melebar karena isi panjang (judul RPM, opsi pilihan) ---------- */
+.dua-kolom > *, .form-grid > *, .grid-stat > *, .aksi-cepat > *, .kelompok-centang > *, .stat-mini-grid > * { min-width: 0; }
+select.pilih, .pilih-sumber { max-width: 100%; }
+select.pilih { text-overflow: ellipsis; }
+.ai-bar .btn, .btn-kecil { max-width: 100%; white-space: normal; text-align: left; }

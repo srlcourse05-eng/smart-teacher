@@ -2,8 +2,7 @@
 
 Integrated Teaching Administration & Learning Platform — aplikasi administrasi pembelajaran pribadi untuk guru SD.
 
-**Status: Tahap 1–7** (UI/UX, dashboard, database, API, pengaturan, Generator RPM, LKM, Media, Asesmen, Jurnal Pembelajaran, serta Laporan Pembelajaran dan Arsip dengan cetak ulang dan tautan PDF, dengan bantuan AI, cetak, dan PDF ke Drive).
-Tahap 8 (pengujian dan penyempurnaan) menyusul.
+**Status: Tahap 1–8 selesai** (UI/UX, dashboard, database, API, pengaturan, Generator RPM, LKM, Media, Asesmen, Jurnal Pembelajaran, Laporan dan Arsip, serta pengujian dan penyempurnaan).
 
 ## Arsitektur
 - Frontend: HTML, CSS, JavaScript vanilla — folder ini (di-host di GitHub Pages).
@@ -12,6 +11,6 @@ Tahap 8 (pengujian dan penyempurnaan) menyusul.
 - Tidak ada API key atau rahasia di frontend.
 
 ## Pemasangan
-1. Pasang backend dan dapatkan URL Web App (`.../exec`) — lihat `PANDUAN-INSTALASI.md`.
+1. Pasang backend dan dapatkan URL Web App (`.../exec`), lihat `PANDUAN-INSTALASI.md`. Cara memakai aplikasi ada di `PANDUAN-PENGGUNAAN.md`.
 2. Buka `js/config.js`, isi `GAS_URL`.
 3. Push folder ini ke GitHub dan aktifkan GitHub Pages.

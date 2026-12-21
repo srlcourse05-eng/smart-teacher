@@ -29,7 +29,7 @@
 .aksi-cepat button:hover { transform: translateY(-2px); border-color: var(--biru-500); }
 .aksi-cepat .stat-ikon { width: 44px; height: 44px; }
 
-.dua-kolom { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; margin-top: 26px; align-items: start; }
+.dua-kolom { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; margin-top: 26px; align-items: start; }
 .daftar { list-style: none; margin: 0; padding: 8px 12px 14px; }
 .daftar li { display: flex; align-items: flex-start; gap: 12px; padding: 11px 10px; border-radius: 11px; }
 .daftar li + li { border-top: 1px solid var(--abu-100); }

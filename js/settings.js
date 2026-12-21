@@ -87,7 +87,7 @@ Halaman.pengaturan = {
         f('ai_model', 'Nama model', s.ai_model, { opsional: true, placeholder: 'Sesuai dokumentasi penyedia' }) +
         '<div class="field penuh">' + (sistem.ai_key_terpasang
           ? '<div class="status-kotak ok">' + ikon('circle-check') + '<span>Kunci API sudah terpasang di server.</span></div>'
-          : '<div class="status-kotak peringatan">' + ikon('triangle-alert') + '<span>Kunci API belum dipasang. Di editor Apps Script buka <b>Setelan Proyek → Properti skrip</b>, tambahkan properti <code>AI_API_KEY</code>. Fitur AI aktif mulai Tahap 3.</span></div>') + '</div></div>') +
+          : '<div class="status-kotak peringatan">' + ikon('triangle-alert') + '<span>Kunci API belum dipasang. Di editor Apps Script buka <b>Setelan Proyek → Properti skrip</b>, tambahkan properti <code>AI_API_KEY</code>. Tanpa kunci ini, tombol bantuan AI tidak dapat dipakai.</span></div>') + '</div></div>') +
       bagian('hard-drive', 'Penyimpanan', 'Data tersimpan di Google Sheets dan dokumen di Google Drive Anda.', '<div class="tautan-simpan">' +
         (sistem.spreadsheet_url ? '<a class="btn btn-garis" href="' + esc(sistem.spreadsheet_url) + '" target="_blank" rel="noopener noreferrer">' + ikon('database') + ' Buka database (Sheets)</a>' : '') +
         (sistem.folder_url ? '<a class="btn btn-garis" href="' + esc(sistem.folder_url) + '" target="_blank" rel="noopener noreferrer">' + ikon('folder-open') + ' Buka folder Drive</a>' : '') + '</div>') +
