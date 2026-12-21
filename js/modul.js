@@ -1,11 +1,21 @@
 /* SMART TEACHER — komponen bersama untuk daftar dokumen (dipakai modul dan arsip) */
 
 const Halaman = {}; // registri halaman: Halaman[kunci] = { judul, render(root, param) }
-const BISA_EDIT = { rpm: true, lkm: true, media: true, asesmen: true, jurnal: true }; // jenis dokumen yang sudah punya editor
+const BISA_EDIT = { rpm: true, lkm: true, media: true, asesmen: true, jurnal: true, laporan: true }; // jenis dokumen yang sudah punya editor
 
 function badgeStatus(status) {
   const final = status === 'Final';
   return '<span class="badge ' + (final ? 'final' : 'draft') + '">' + (final ? 'Final' : 'Draft') + '</span>';
+}
+
+// Tautan ke berkas PDF yang pernah dibuat (hanya alamat https; dibuka di tab baru).
+function htmlTautanPdf(daftar) {
+  return (daftar || []).map(function (b) {
+    if (!/^https:\/\//i.test(String(b.file_url || ''))) return '';
+    const m = /\[([^\]]+)\]\.pdf$/.exec(String(b.judul || ''));
+    const nama = m ? 'PDF ' + m[1] : 'PDF';
+    return '<a class="btn-ikon tautan-pdf" href="' + esc(b.file_url) + '" target="_blank" rel="noopener noreferrer" title="Buka ' + esc(nama) + ' di Google Drive" aria-label="Buka ' + esc(nama) + '">' + ikon('file-down') + '</a>';
+  }).join('');
 }
 
 function tabelDokumen(items, opsi) {
@@ -19,6 +29,8 @@ function tabelDokumen(items, opsi) {
       '<td data-label="Status">' + badgeStatus(d.status) + '</td>' +
       '<td data-label="Diperbarui">' + esc(waktuRelatif(d.diperbarui)) + '</td>' +
       '<td class="aksi-sel">' +
+      (opsi.pdf ? htmlTautanPdf(opsi.pdf[d.kategori + '|' + d.id]) : '') +
+      (opsi.cetak ? '<button type="button" class="btn-ikon" data-cetak="1" data-kat="' + esc(d.kategori) + '" data-id="' + esc(d.id) + '" title="Pratinjau dan cetak" aria-label="Pratinjau dan cetak">' + ikon('printer') + '</button>' : '') +
       (BISA_EDIT[d.kategori] ? '<a class="btn-ikon" href="#/' + esc(d.kategori) + '/' + encodeURIComponent(d.id) + '" title="Edit" aria-label="Edit">' + ikon('pencil') + '</a>' : '') +
       '<button type="button" class="btn-ikon" data-aksi="lihat" data-kat="' + esc(d.kategori) + '" data-id="' + esc(d.id) + '" title="Lihat detail" aria-label="Lihat detail">' + ikon('eye') + '</button>' +
       '<button type="button" class="btn-ikon" data-aksi="duplikat" data-kat="' + esc(d.kategori) + '" data-id="' + esc(d.id) + '" title="Gandakan" aria-label="Gandakan">' + ikon('copy') + '</button>' +

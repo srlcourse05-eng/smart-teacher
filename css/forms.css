@@ -67,3 +67,21 @@
 .pratinjau.tayang { width: 100%; height: 60vh; border: 0; }
 .dokumen-turunan { display: flex; gap: 10px; flex-wrap: wrap; }
 @media (max-width: 640px) { .aksi-form .pilih-dok { flex: 1 1 100%; } }
+
+/* ---------- Tahap 7: Laporan dan Arsip ---------- */
+.stat-mini-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 8px; }
+.stat-mini { background: var(--abu-50); border: 1px solid var(--abu-200); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stat-mini span { font-size: 12.5px; color: var(--abu-500); }
+.stat-mini strong { font-size: 24px; color: var(--abu-900); line-height: 1.2; }
+.stat-mini small { font-size: 12px; color: var(--abu-500); }
+.sub-rekap { margin: 18px 0 8px; font-size: 14px; color: var(--abu-900); }
+.batang-rapat { gap: 8px; }
+.daftar-rapat { margin: 0; padding-left: 18px; font-size: 14px; display: grid; gap: 4px; }
+.chip-jenis { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.chip-pilih { border: 1px solid var(--abu-200); background: #fff; color: var(--abu-700); border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 36px; }
+.chip-pilih span { background: var(--abu-100); border-radius: 999px; padding: 1px 8px; margin-left: 4px; font-size: 12px; }
+.chip-pilih.aktif { background: var(--biru-50); border-color: var(--biru-100); color: var(--biru-800); }
+.chip-pilih.aktif span { background: #fff; }
+.tautan-pdf { text-decoration: none; color: var(--merah-600); }
+@media (max-width: 900px) { .stat-mini-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 400px) { .stat-mini-grid { grid-template-columns: 1fr; } }
