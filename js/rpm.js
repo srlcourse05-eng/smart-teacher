@@ -42,6 +42,10 @@ const FORM_RPM = [
     { id: 'dl_meaningful', label: 'Deep learning: Meaningful learning (bermakna)', tipe: 'textarea', penuh: true, baris: 2 },
     { id: 'dl_joyful', label: 'Deep learning: Joyful learning (menggembirakan)', tipe: 'textarea', penuh: true, baris: 2 },
     { id: 'dl_mindful', label: 'Deep learning: Mindful learning (berkesadaran)', tipe: 'textarea', penuh: true, baris: 2 },
+    { id: 'mitra', label: 'Kemitraan pembelajaran: pilih mitra', tipe: 'centang', pilihan: ['Guru Mapel', 'Penjaga Sekolah', 'Orang Tua / Wali Murid'], penuh: true, hint: 'Centang mitra yang terlibat. Bila tidak ada yang dicentang, AI memilih mitra yang paling relevan.' },
+    { id: 'mitra_lain', label: 'Mitra lain', opsional: true, penuh: true, placeholder: 'Contoh: Kepala Perpustakaan, Tokoh Masyarakat', hint: 'Pisahkan dengan koma bila lebih dari satu.' },
+    { id: 'kemitraan', label: 'Kemitraan pembelajaran: deskripsi', tipe: 'textarea', penuh: true, baris: 4, hint: 'Satu mitra per baris dengan pola: Nama mitra: peran. Disusun AI sesuai mitra di atas, boleh Anda edit.',
+      aksiAi: { id: 'ai-kemitraan', label: 'Susun deskripsi kemitraan dengan AI' } },
     { id: 'digital', label: 'Pemanfaatan digital', tipe: 'textarea', penuh: true, baris: 2 }
   ] },
   { judul: 'Pengalaman Pembelajaran', ikon: 'layout-list', ket: 'Kegiatan awal, inti (mengikuti sintaks model), dan penutup, dengan tahapan Memahami, Mengaplikasikan, Merefleksikan. ' + KET_PERTEMUAN, ai: 'pengalaman', isi: [
@@ -67,10 +71,10 @@ const AI_BAR = {
   pengalaman: { id: 'ai-pengalaman', label: 'Susun pengalaman belajar dengan AI', hint: 'Satu pertemuan per permintaan, mengikuti sintaks model dan tiga tahapan belajar. Bisa memakan waktu beberapa menit.' },
   asesmen: { id: 'ai-asesmen', label: 'Susun asesmen dan refleksi dengan AI', hint: 'Memakai CP, TP, dan kegiatan pertemuan 1 sebagai acuan.' }
 };
-const ID_DASAR = ['identifikasi_pengetahuan', 'identifikasi_minat', 'identifikasi_kebutuhan', 'materi_rinci', 'dimensi_tabel', 'lintas_disiplin', 'tp', 'dl_meaningful', 'dl_joyful', 'dl_mindful', 'digital'];
+const ID_DASAR = ['identifikasi_pengetahuan', 'identifikasi_minat', 'identifikasi_kebutuhan', 'materi_rinci', 'dimensi_tabel', 'lintas_disiplin', 'tp', 'dl_meaningful', 'dl_joyful', 'dl_mindful', 'kemitraan', 'digital'];
 const ID_ASESMEN = ['asesmen_diagnostik', 'asesmen_formatif', 'rubrik_formatif', 'asesmen_sumatif', 'pengayaan', 'remedial', 'refleksi_murid', 'refleksi_guru'];
 const KUNCI_AI_RPM = ['mapel', 'kelas', 'fase', 'semester', 'tahun_pelajaran', 'materi', 'alokasi_waktu', 'jumlah_pertemuan', 'karakteristik_murid', 'model', 'metode', 'cp', 'tp',
-  'identifikasi_pengetahuan', 'identifikasi_minat', 'identifikasi_kebutuhan', 'materi_rinci', 'lintas_disiplin', 'digital', 'dl_meaningful', 'dl_joyful', 'dl_mindful'];
+  'identifikasi_pengetahuan', 'identifikasi_minat', 'identifikasi_kebutuhan', 'materi_rinci', 'lintas_disiplin', 'digital', 'dl_meaningful', 'dl_joyful', 'dl_mindful', 'mitra', 'mitra_lain'];
 
 // Dokumen RPM lama (sebelum susunan baru) tetap bisa dibuka: isi lama dipindahkan ke bagian yang sepadan.
 function migrasiRpmLama(d) {
@@ -101,13 +105,21 @@ function htmlFieldRpm(f, nilai) {
   } else if (f.tipe === 'select') {
     kontrol = '<select class="pilih" id="' + id + '"><option value="">Pilih</option>' +
       f.pilihan.map(function (p) { return '<option' + (p === nilai ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') + '</select>';
+  } else if (f.tipe === 'centang') {
+    const dipilih = String(nilai || '').split(/\s*,\s*/).filter(Boolean);
+    kontrol = '<input type="hidden" id="' + id + '" value="' + esc(nilai) + '"><div style="display:flex;flex-wrap:wrap;gap:8px 20px;padding:4px 0">' +
+      f.pilihan.map(function (p) {
+        return '<label style="display:inline-flex;align-items:center;gap:6px;font-weight:500;cursor:pointer"><input type="checkbox" class="cek-' + f.id + '" value="' + esc(p) + '"' + (dipilih.indexOf(p) >= 0 ? ' checked' : '') + '> ' + esc(p) + '</label>';
+      }).join('') + '</div>';
   } else if (f.tipe === 'date') {
     kontrol = '<input class="input" type="date" id="' + id + '" value="' + esc(nilai) + '">';
   } else {
     kontrol = '<input class="input" type="text" id="' + id + '" maxlength="400" value="' + esc(nilai) + '"' + (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : '') + (f.saran ? ' list="s-' + f.id + '"' : '') + ' autocomplete="off">' +
       (f.saran ? '<datalist id="s-' + f.id + '">' + f.saran.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>' : '');
   }
-  return '<div class="field ' + (f.penuh ? 'penuh' : '') + '" id="w-' + f.id + '">' + label + kontrol + (f.hint ? '<p class="hint">' + esc(f.hint) + '</p>' : '') + '<p class="galat-field" id="g-' + f.id + '" hidden></p></div>';
+  return '<div class="field ' + (f.penuh ? 'penuh' : '') + '" id="w-' + f.id + '">' + label + kontrol + (f.hint ? '<p class="hint">' + esc(f.hint) + '</p>' : '') +
+    (f.aksiAi ? '<div class="ai-bar"><button type="button" class="btn btn-garis btn-kecil" id="' + f.aksiAi.id + '">' + ikon('sparkles') + ' ' + esc(f.aksiAi.label) + '</button></div>' : '') +
+    '<p class="galat-field" id="g-' + f.id + '" hidden></p></div>';
 }
 
 function htmlFormRpm(d) {
@@ -152,7 +164,8 @@ const CSS_DOKUMEN = '@page{size:A4;margin:16mm 15mm}*{box-sizing:border-box}body
 const CSS_RPM = '@page{size:A4;margin:15mm 12mm 12mm 15mm}*{box-sizing:border-box}body{font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.3;color:#000;background:#fff;margin:0 auto;max-width:210mm;padding:8mm}' +
   '@media print{body{padding:0}}h1{font-size:12pt;text-align:center;margin:0 0 10px;font-weight:bold}h2{font-size:12pt;margin:14px 0 6px;font-weight:bold;page-break-after:avoid}h3{font-size:12pt;margin:10px 0 4px;font-weight:bold;page-break-after:avoid}' +
   'p{margin:0 0 4px}ul,ol{margin:2px 0 6px;padding-left:22px}li{margin-bottom:2px}.kosong{color:#555}table{border-collapse:collapse;width:100%}' +
-  'table.b td,table.b th{border:1px solid #000;padding:4px 6px;vertical-align:top;text-align:left}table.b th{text-align:center;font-weight:bold}table.b td.c{text-align:center}' +
+  'table.b{border-collapse:separate;border-spacing:0;border-top:1px solid #000;border-left:1px solid #000;margin-bottom:6px}table.b td,table.b th{border:0;border-right:1px solid #000;border-bottom:1px solid #000;padding:4px 6px;vertical-align:top;text-align:left}table.b th{text-align:center;font-weight:bold}table.b td.c{text-align:center}table.b td.sb{border-bottom:1px dotted #aaa}' +
+  'table.b tr{page-break-inside:avoid;break-inside:avoid}table.b thead{display:table-header-group}p{orphans:2;widows:2}' +
   'table.kv td{border:0;padding:1px 4px 1px 0;vertical-align:top}table.kv td.l{width:26%}table.kv td.t{width:3%}table.kv{margin-bottom:6px}' +
   '.lg{margin:0 0 3px 22px;text-indent:-22px}.fase{margin:6px 0 3px}table.ttd{margin-top:18px;page-break-inside:avoid}table.ttd td{border:0;width:50%;text-align:center;vertical-align:top;padding-top:6px}.ruang{height:62px}';
 
@@ -214,18 +227,26 @@ function htmlDokumenRpm(d, s) {
   const tabel3 = function (t) {
     const baris = String(t || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { return x.split('|').map(function (c) { return c.trim(); }); });
     if (!baris.length) return kosong;
-    return '<table class="b"><tr><th style="width:26%">Dimensi</th><th style="width:34%">Elemen yang Dikembangkan</th><th>Contoh Perilaku</th></tr>' +
-      baris.map(function (c) { return '<tr><td>' + v(c[0]) + '</td><td>' + v(c[1]) + '</td><td>' + v(c[2]) + '</td></tr>'; }).join('') + '</table>';
+    return '<table class="b"><thead><tr><th style="width:26%">Dimensi</th><th style="width:34%">Elemen yang Dikembangkan</th><th>Contoh Perilaku</th></tr></thead><tbody>' +
+      baris.map(function (c) { return '<tr><td>' + v(c[0]) + '</td><td>' + v(c[1]) + '</td><td>' + v(c[2]) + '</td></tr>'; }).join('') + '</tbody></table>';
   };
   const rubrik = function (t) {
     const baris = String(t || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
     if (!baris.length) return '';
-    return '<p><b>Rubrik Penilaian</b></p><table class="b"><tr><th style="width:12%">Skor</th><th>Kriteria</th></tr>' + baris.map(function (x) {
+    return '<p><b>Rubrik Penilaian</b></p><table class="b"><thead><tr><th style="width:12%">Skor</th><th>Kriteria</th></tr></thead><tbody>' + baris.map(function (x) {
       const i = x.indexOf('|');
       return '<tr><td class="c"><b>' + esc(i > 0 ? x.slice(0, i).trim() : '') + '</b></td><td>' + esc(i > 0 ? x.slice(i + 1).trim() : x) + '</td></tr>';
-    }).join('') + '</table>';
+    }).join('') + '</tbody></table>';
   };
 
+  const kemitraan = function (t) {
+    const a = barisDari(t);
+    if (!a.length) return esc('-');
+    return a.map(function (x) {
+      const i = x.indexOf(':');
+      return i > 0 && i < 80 ? '<p><b>' + esc(x.slice(0, i).trim()) + ':</b> ' + esc(x.slice(i + 1).trim()) + '</p>' : '<p>' + esc(x) + '</p>';
+    }).join('');
+  };
   const tp = barisDari(d.tp);
   const dl = [['Meaningful Learning', d.dl_meaningful], ['Joyful Learning', d.dl_joyful], ['Mindful Learning', d.dl_mindful]].filter(function (x) { return String(x[1] || '').trim(); });
   const pendekatan = dl.length ? dl.map(function (x) { return '<p><b>' + esc(x[0]) + '</b><br>' + esc(x[1]) + '</p>'; }).join('') : v(d.pendekatan);
@@ -235,16 +256,19 @@ function htmlDokumenRpm(d, s) {
     const p = parsePertemuanRpm(d['pertemuan_' + no]);
     if (no > 1 && !p.tahap.length && !p.materi) return '';
     let n = 0;
+    // Tiap langkah menjadi satu baris tabel yang tidak terbelah antar halaman; nama tahap dan waktu hanya ditulis pada baris pertama tahap itu.
     const rows = p.tahap.map(function (t) {
-      const isi = t.baris.map(function (b) {
-        if (b.fase !== undefined) return '<p class="fase"><b>' + esc(b.fase) + '</b></p>';
-        n++;
-        return '<p class="lg">' + n + '.&nbsp;&nbsp;' + (b.tag ? '<b>(' + esc(b.tag) + ')</b> ' : '') + esc(b.k) + '</p>';
+      if (!t.baris.length) return '<tr><td><b>' + esc(t.nama) + '</b></td><td>' + kosong + '</td><td class="c">' + esc(t.menit) + '</td></tr>';
+      return t.baris.map(function (b, i) {
+        let isi;
+        if (b.fase !== undefined) isi = '<p class="fase"><b>' + esc(b.fase) + '</b></p>';
+        else { n++; isi = '<p class="lg">' + n + '.&nbsp;&nbsp;' + (b.tag ? '<b>(' + esc(b.tag) + ')</b> ' : '') + esc(b.k) + '</p>'; }
+        const sb = i < t.baris.length - 1 ? ' sb' : '';
+        return '<tr><td class="' + sb.trim() + '">' + (i === 0 ? '<b>' + esc(t.nama) + '</b>' : '') + '</td><td>' + isi + '</td><td class="c' + sb + '">' + (i === 0 ? esc(t.menit) : '') + '</td></tr>';
       }).join('');
-      return '<tr><td><b>' + esc(t.nama) + '</b></td><td>' + (isi || kosong) + '</td><td class="c">' + esc(t.menit) + '</td></tr>';
     }).join('');
     return '<h3>Pertemuan ' + no + (jp ? ' (' + esc(jp) + ' JP)' : '') + '</h3>' + (p.materi ? '<p><b>Materi: ' + esc(p.materi) + '</b></p>' : '') +
-      '<table class="b"><tr><th style="width:16%">Tahapan</th><th>Aktivitas Pembelajaran</th><th style="width:13%">Alokasi Waktu</th></tr>' + (rows || '<tr><td colspan="3">-</td></tr>') + '</table>';
+      '<table class="b"><thead><tr><th style="width:16%">Tahapan</th><th>Aktivitas Pembelajaran</th><th style="width:13%">Alokasi Waktu</th></tr></thead><tbody>' + (rows || '<tr><td colspan="3">-</td></tr>') + '</tbody></table>';
   };
   let semuaPertemuan = '';
   for (let i = 1; i <= jml; i++) semuaPertemuan += pertemuan(i);
@@ -260,17 +284,17 @@ function htmlDokumenRpm(d, s) {
     kv('Kelas/Fase', d.kelas ? (KELAS_ROMAWI[d.kelas] || d.kelas) + (fase ? ' / ' + fase : '') : '') + kv('Bab/Topik', d.materi) + kv('Alokasi Waktu', d.alokasi_waktu) + '</table>';
 
   const body = '<h1>RENCANA PEMBELAJARAN MENDALAM (RPM)</h1>' + identitas +
-    bagian('A. IDENTIFIKASI MURID', '<table class="b"><tr><th style="width:24%">Kategori</th><th>Deskripsi</th></tr>' +
+    bagian('A. IDENTIFIKASI MURID', '<table class="b"><thead><tr><th style="width:24%">Kategori</th><th>Deskripsi</th></tr></thead><tbody>' +
       '<tr><td><b>Pengetahuan Awal</b></td><td>' + v(d.identifikasi_pengetahuan) + '</td></tr>' +
       '<tr><td><b>Minat</b></td><td>' + v(d.identifikasi_minat) + '</td></tr>' +
-      '<tr><td><b>Kebutuhan Belajar</b></td><td>' + v(d.identifikasi_kebutuhan) + '</td></tr></table>') +
+      '<tr><td><b>Kebutuhan Belajar</b></td><td>' + v(d.identifikasi_kebutuhan) + '</td></tr></tbody></table>') +
     bagian('B. MATERI PEMBELAJARAN', ol(d.materi_rinci)) +
     bagian('C. DIMENSI PROFIL LULUSAN', tabel3(d.dimensi_tabel)) +
-    bagian('D. DESAIN PEMBELAJARAN', '<table class="b"><tr><th style="width:24%">Komponen</th><th>Deskripsi</th></tr>' +
+    bagian('D. DESAIN PEMBELAJARAN', '<table class="b"><thead><tr><th style="width:24%">Komponen</th><th>Deskripsi</th></tr></thead><tbody>' +
       baris('Capaian Pembelajaran', v(d.cp)) + baris('Lintas Disiplin Ilmu', v(d.lintas_disiplin)) +
       baris('Tujuan Pembelajaran', tp.length ? '<ol>' + tp.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' : '-') +
       baris('Model Pembelajaran', v(d.model)) + baris('Pendekatan Deep Learning', pendekatan) + baris('Metode & Strategi', v(d.metode)) +
-      baris('Pemanfaatan Digital', v(d.digital)) + '</table>') +
+      baris('Kemitraan Pembelajaran', kemitraan(d.kemitraan)) + baris('Pemanfaatan Digital', v(d.digital)) + '</tbody></table>') +
     bagian('E. PENGALAMAN PEMBELAJARAN', semuaPertemuan) +
     bagian('F. ASESMEN', '<p><b>1. Asesmen Diagnostik</b></p>' + teksKeHtml(d.asesmen_diagnostik) +
       '<p><b>2. Asesmen Formatif</b></p>' + teksKeHtml(d.asesmen_formatif) + rubrik(d.rubrik_formatif) +
@@ -329,6 +353,10 @@ async function editorRpm(root, param) {
 
   const $f = function (k) { return root.querySelector('#f-' + k); };
   const ids = semuaIdRpm();
+  root.querySelector('#form-rpm').addEventListener('change', function (e) {
+    if (!e.target.classList || !e.target.classList.contains('cek-mitra')) return;
+    $f('mitra').value = Array.prototype.map.call(root.querySelectorAll('.cek-mitra:checked'), function (x) { return x.value; }).join(', ');
+  });
 
   function ambilNilai() {
     const o = {};
@@ -517,6 +545,23 @@ async function editorRpm(root, param) {
         if (el && !/^==/m.test(el.value)) el.value = 'Materi: ' + materi;
       });
       selesaiAi('Usulan AI sudah masuk. Periksa dan edit sebelum menyimpan.');
+    });
+  });
+
+  root.querySelector('#ai-kemitraan').addEventListener('click', async function (e) {
+    const tombol = e.currentTarget;
+    const o = ambilNilai();
+    const g = wajibDasar(o);
+    tampilGalat(g);
+    if (Object.keys(g).length) { toast('Isi mata pelajaran, kelas, dan bab / topik terlebih dahulu.', 'galat'); return; }
+    if (o.kemitraan && !(await konfirmasi({ judul: 'Ganti deskripsi kemitraan?', pesan: 'Deskripsi kemitraan yang sudah Anda tulis akan diganti dengan usulan AI.', ya: 'Ganti' }))) return;
+    await denganLoading(tombol, async function () {
+      const m = masukanAi(o);
+      m.tp = (o.tp || '').slice(0, 800);
+      const h = await Api.panggil('aiRpm', { tugas: 'kemitraan', masukan: m }, { timeout: 120000 });
+      if (!h.ok) { toast(h.pesan, 'galat'); return; }
+      setNilai('kemitraan', h.data.kemitraan || '');
+      selesaiAi('Deskripsi kemitraan sudah masuk. Periksa sebelum menyimpan.');
     });
   });
 
