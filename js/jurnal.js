@@ -183,7 +183,7 @@ const CSS_JURNAL =
   'body{margin:0;font-family:Calibri,Carlito,Arial,sans-serif;font-size:9.5pt;line-height:1.28;color:#1e293b}' +
   'section+section{break-before:page;page-break-before:always}' +
   '.judul{background:#1e3a5f;color:#fff;text-align:center;font-weight:bold;font-size:13pt;padding:6pt;margin-bottom:6pt}' +
-  'table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}' +
+  'table{width:calc(100% - 2px);border-collapse:separate;border-spacing:0;table-layout:fixed}' +
   'table.idn{margin-bottom:6pt;font-size:9pt}table.idn td{border-right:.75pt solid #cbd5e1;border-bottom:.75pt solid #cbd5e1;padding:1.5pt 6pt;vertical-align:top}' +
   'table.idn td:first-child{border-left:.75pt solid #cbd5e1}table.idn tr:first-child td{border-top:.75pt solid #cbd5e1}table.idn td.l{background:#f1f5f9;font-weight:bold}' +
   'table.jur thead{display:table-header-group}table.jur tr,table.jur tbody.akhir{break-inside:avoid;page-break-inside:avoid}' +
@@ -192,7 +192,7 @@ const CSS_JURNAL =
   'table.jur th{background:#1e3a5f;color:#fff;border-top:.75pt solid #94a3b8;text-align:center;vertical-align:middle;font-size:9.5pt}' +
   'table.jur tbody tr.genap td{background:#f8fafc}td.tengah{text-align:center;font-weight:bold}' +
   '.sub{font-weight:bold;color:#1e3a5f;margin-top:2pt}.tahap{margin-top:2pt}.tahap b,.dim{color:#0f766e}.titik{padding-left:8pt;text-indent:-8pt}' +
-  'table.jur td.ttd,table.jur td.ttd:first-child{border:0;background:none;padding-top:16pt}table.t2 td{border:0!important;background:none!important;text-align:center;width:50%}';
+  'table.jur td.ttd,table.jur td.ttd:first-child{border:0;background:none;padding-top:10pt;font-size:9pt}table.t2 td{border:0!important;background:none!important;text-align:center;width:50%}';
 
 function teksCetak_(v) { return esc(v).replace(/\r?\n/g, '<br>'); }
 function butirCetak_(v) { return barisJurnal_(v).map(function (b) { return '<div class="titik">• ' + esc(tanpaTanda_(b)) + '</div>'; }).join(''); }
@@ -223,7 +223,7 @@ function barisTabelJurnal_(d, i) {
     '<td>' + teksCetak_(ringkasJurnal_(d.tujuan, 500)) + '</td>' +
     '<td class="dim">' + (d.dimensi || []).map(function (x) { return '<div class="titik">• ' + esc(x) + '</div>'; }).join('') + '</td>' +
     '<td>' + (d.bab ? '<div><b>Bab: ' + esc(d.bab) + (d.pertemuan_ke ? ' · Pertemuan ke-' + esc(d.pertemuan_ke) : '') + '</b></div>' : '') +
-    '<div><b>Materi Pokok: ' + esc(d.materi) + '</b></div>' +
+    '<div><b>Materi Pokok: ' + esc(String(d.materi || '').replace(/^\s*Pertemuan\s*\d+\s*:\s*/i, '')) + '</b></div>' +
     pengalaman + '</td>' +
     '<td><div class="sub">' + esc(d.asesmen_jenis || 'Formatif') + ':</div>' + butirCetak_(d.asesmen) + '<div class="sub">Umpan Balik:</div>' + butirCetak_(d.umpan_balik) + '</td>' +
     '<td><b>Hadir: ' + esc(hadir === '' ? '....' : hadir) + '/' + total + ' siswa<br>Absen: ' + esc(d.ket_tidak_hadir || (tidak === '0' ? 'Nihil' : tidak ? tidak + ' siswa' : '....')) + '</b>' +
@@ -245,9 +245,9 @@ function bagianJurnal_(daftar, s, minggu) {
   const tahun = String(d0.tahun_pelajaran || s.tahun_pelajaran || '').replace('/', ' / ');
   const baris = daftar.map(barisTabelJurnal_);
   const ttd = '<tr><td class="ttd" colspan="7"><table class="t2"><tr>' +
-    '<td>Mengetahui,<br>Kepala ' + esc(s.nama_sekolah || 'Sekolah') + '<br><br><br><br><br><b>' + esc(s.kepala_sekolah || titik) + '</b><br><b>NIP. ' + esc(s.nip_kepala || titik) + '</b></td>' +
+    '<td>Mengetahui,<br>Kepala ' + esc(s.nama_sekolah || 'Sekolah') + '<br><br><br><br><b>' + esc(s.kepala_sekolah || titik) + '</b><br><b>NIP. ' + esc(s.nip_kepala || titik) + '</b></td>' +
     '<td>' + esc(s.kota_dokumen || '..................') + ', ' + (minggu ? esc(tanggalPanjang(minggu.sampaiSekolah)) : '.............................. ' + esc(String(d0.tanggal || '').slice(0, 4))) +
-    '<br>Guru Kelas ' + esc(kelas) + ' / Guru Mata Pelajaran<br><br><br><br><br><b>' + esc(s.nama_guru || titik) + '</b><br><b>NIP. ' + esc(s.nip || titik) + '</b></td></tr></table></td></tr>';
+    '<br>Guru Kelas ' + esc(kelas) + ' / Guru Mata Pelajaran<br><br><br><br><b>' + esc(s.nama_guru || titik) + '</b><br><b>NIP. ' + esc(s.nip || titik) + '</b></td></tr></table></td></tr>';
   // Tanda tangan diikat dengan baris terakhir agar tidak terlempar sendirian ke halaman baru.
   const terakhir = baris.pop();
 
@@ -263,8 +263,39 @@ function bagianJurnal_(daftar, s, minggu) {
     '<tbody>' + baris.join('') + '</tbody><tbody class="akhir">' + terakhir + ttd + '</tbody></table></section>';
 }
 
+// Mengukur hasil cetak (A4 lanskap) lalu mengecilkan huruf baris yang terlalu tinggi, sehingga baris pertama
+// selalu muat di bawah judul (tidak ada halaman yang hanya berisi judul) dan tidak ada baris yang terbelah.
+function paskanJurnal_(html) {
+  const bingkai = document.createElement('iframe');
+  bingkai.setAttribute('aria-hidden', 'true');
+  bingkai.style.cssText = 'position:absolute;left:-10000px;top:0;width:275mm;height:200mm;border:0;visibility:hidden';
+  document.body.appendChild(bingkai);
+  try {
+    const dok = bingkai.contentDocument;
+    dok.open(); dok.write(html); dok.close();
+    const PX = 96 / 25.4, HALAMAN = (210 - 18) * PX, MUAT = HALAMAN * 0.95;   // cadangan 5% untuk beda printer
+    const tinggi = function (el) { return el.getBoundingClientRect().height; };
+    Array.prototype.forEach.call(dok.querySelectorAll('section'), function (bagian) {
+      const tabel = bagian.querySelector('table.jur'), kepala = tinggi(tabel.tHead);
+      const atas = tabel.getBoundingClientRect().top - bagian.getBoundingClientRect().top;
+      const akhir = tabel.querySelector('tbody.akhir'), ttd = akhir.querySelector('td.ttd').parentNode;
+      const baris = Array.prototype.filter.call(tabel.querySelectorAll('tbody > tr'), function (tr) { return tr.parentNode.parentNode === tabel && tr !== ttd; });
+      baris.forEach(function (tr, i) {
+        const batas = function () { return MUAT - kepala - (i === 0 ? atas : 0) - (i === baris.length - 1 ? tinggi(ttd) : 0); };
+        let ukuran = parseFloat(tr.style.fontSize) || 8.6;
+        while (tinggi(tr) > batas() && ukuran > 6) { ukuran -= 0.2; tr.style.fontSize = ukuran.toFixed(1) + 'pt'; }
+      });
+      // Bila tetap tidak muat bersama, tanda tangan dilepas dari baris terakhir.
+      if (tinggi(akhir) + kepala + (baris.length === 1 ? atas : 0) > HALAMAN) akhir.className = '';
+    });
+    return '<!DOCTYPE html>' + dok.documentElement.outerHTML;
+  } finally {
+    bingkai.remove();
+  }
+}
+
 function bungkusJurnal_(isi) {
-  return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Jurnal Mengajar</title><style>' + CSS_JURNAL + '</style></head><body>' + isi + '</body></html>';
+  return paskanJurnal_('<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Jurnal Mengajar</title><style>' + CSS_JURNAL + '</style></head><body>' + isi + '</body></html>');
 }
 
 // Dipakai juga oleh Arsip untuk mencetak satu jurnal.
