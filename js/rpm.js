@@ -159,15 +159,16 @@ const CSS_DOKUMEN = '@page{size:A4;margin:16mm 15mm}*{box-sizing:border-box}body
   '@media print{body{padding:0}}h1{font-size:14pt;text-align:center;margin:12px 0 14px}h2{font-size:11.5pt;margin:16px 0 6px;padding:3px 8px;background:#e8eefc;border-left:4px solid #1e40af;page-break-after:avoid}h3{font-size:11pt;margin:10px 0 3px}' +
   'p{margin:0 0 4px}ul,ol{margin:2px 0 6px;padding-left:20px}.kosong{color:#666}table{border-collapse:collapse;width:100%}table.id td{border:1px solid #000;padding:4px 7px;vertical-align:top}table.id td.l{width:32%;font-weight:bold;background:#f3f4f6}' +
   'table.kop td{border:0;padding:0;vertical-align:middle}table.kop td.logo{width:90px}table.kop img{width:76px;height:76px;object-fit:contain}.kop .nama{font-size:15pt;font-weight:bold;text-transform:uppercase;text-align:center}.kop .alamat{font-size:10pt;text-align:center}' +
+  'table.data tr{page-break-inside:avoid;break-inside:avoid}table.data thead{display:table-header-group}' +
   'hr.kop{border:0;border-top:3px double #000;margin:8px 0}table.ttd td{border:0;width:50%;text-align:center;vertical-align:top;padding-top:14px}.ruang{height:62px}';
 
 const CSS_RPM = '@page{size:A4;margin:15mm 12mm 12mm 15mm}*{box-sizing:border-box}body{font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.3;color:#000;background:#fff;margin:0 auto;max-width:210mm;padding:8mm}' +
-  '@media print{body{padding:0}}h1{font-size:12pt;text-align:center;margin:0 0 10px;font-weight:bold}h2{font-size:12pt;margin:14px 0 6px;font-weight:bold;page-break-after:avoid}h3{font-size:12pt;margin:10px 0 4px;font-weight:bold;page-break-after:avoid}' +
+  '@media print{body{padding:0}}h1{font-size:12pt;text-align:center;margin:0 0 10px;font-weight:bold}h2{font-size:12pt;margin:14px 0 6px;font-weight:bold;page-break-after:avoid}h3{font-size:12pt;margin:10px 0 4px;font-weight:bold;page-break-after:avoid;break-after:avoid}p.materi{page-break-after:avoid;break-after:avoid}' +
   'p{margin:0 0 4px}ul,ol{margin:2px 0 6px;padding-left:22px}li{margin-bottom:2px}.kosong{color:#555}table{border-collapse:collapse;width:100%}' +
-  'table.b{border-collapse:separate;border-spacing:0;border-top:1px solid #000;border-left:1px solid #000;margin-bottom:6px}table.b td,table.b th{border:0;border-right:1px solid #000;border-bottom:1px solid #000;padding:4px 6px;vertical-align:top;text-align:left}table.b th{text-align:center;font-weight:bold}table.b td.c{text-align:center}table.b td.sb{border-bottom:1px dotted #aaa}' +
+  'table.b{width:calc(100% - 2px);border-collapse:separate;border-spacing:0;margin-bottom:6px}table.b td,table.b th{border:0;border-right:1px solid #000;border-bottom:1px solid #000;padding:4px 6px;vertical-align:top;text-align:left}table.b td:first-child,table.b th:first-child{border-left:1px solid #000}table.b thead th{border-top:1px solid #000}table.b th{text-align:center;font-weight:bold}table.b td.c{text-align:center}' +
   'table.b tr{page-break-inside:avoid;break-inside:avoid}table.b thead{display:table-header-group}p{orphans:2;widows:2}' +
   'table.kv td{border:0;padding:1px 4px 1px 0;vertical-align:top}table.kv td.l{width:26%}table.kv td.t{width:3%}table.kv{margin-bottom:6px}' +
-  '.lg{margin:0 0 3px 22px;text-indent:-22px}.fase{margin:6px 0 3px}table.ttd{margin-top:18px;page-break-inside:avoid}table.ttd td{border:0;width:50%;text-align:center;vertical-align:top;padding-top:6px}.ruang{height:62px}';
+  '.akhir{page-break-inside:avoid;break-inside:avoid}.fase{break-after:avoid}.lg{margin:0 0 3px 22px;text-indent:-22px}.fase{margin:6px 0 3px}table.ttd{margin-top:18px;page-break-inside:avoid}table.ttd td{border:0;width:50%;text-align:center;vertical-align:top;padding-top:6px}.ruang{height:62px}';
 
 // Pecah teks satu pertemuan menjadi materi dan tahapan. Format: "Materi: ...", "== Tahap | waktu", "-- Fase ...", dan satu langkah per baris.
 function parsePertemuanRpm(teks) {
@@ -259,15 +260,24 @@ function htmlDokumenRpm(d, s) {
     // Tiap langkah menjadi satu baris tabel yang tidak terbelah antar halaman; nama tahap dan waktu hanya ditulis pada baris pertama tahap itu.
     const rows = p.tahap.map(function (t) {
       if (!t.baris.length) return '<tr><td><b>' + esc(t.nama) + '</b></td><td>' + kosong + '</td><td class="c">' + esc(t.menit) + '</td></tr>';
-      return t.baris.map(function (b, i) {
+      // Judul fase disatukan dengan langkah sesudahnya agar tidak tertinggal di dasar halaman.
+      let judulFase = '';
+      const gabung = [];
+      t.baris.forEach(function (b, i) {
+        if (b.fase !== undefined && i < t.baris.length - 1) { judulFase += '<p class="fase"><b>' + esc(b.fase) + '</b></p>'; return; }
+        gabung.push({ b: b, judul: judulFase });
+        judulFase = '';
+      });
+      return gabung.map(function (g, i) {
+        const b = g.b;
         let isi;
         if (b.fase !== undefined) isi = '<p class="fase"><b>' + esc(b.fase) + '</b></p>';
         else { n++; isi = '<p class="lg">' + n + '.&nbsp;&nbsp;' + (b.tag ? '<b>(' + esc(b.tag) + ')</b> ' : '') + esc(b.k) + '</p>'; }
-        const sb = i < t.baris.length - 1 ? ' sb' : '';
-        return '<tr><td class="' + sb.trim() + '">' + (i === 0 ? '<b>' + esc(t.nama) + '</b>' : '') + '</td><td>' + isi + '</td><td class="c' + sb + '">' + (i === 0 ? esc(t.menit) : '') + '</td></tr>';
+        isi = g.judul + isi;
+        return '<tr><td>' + (i === 0 ? '<b>' + esc(t.nama) + '</b>' : '') + '</td><td>' + isi + '</td><td class="c">' + (i === 0 ? esc(t.menit) : '') + '</td></tr>';
       }).join('');
     }).join('');
-    return '<h3>Pertemuan ' + no + (jp ? ' (' + esc(jp) + ' JP)' : '') + '</h3>' + (p.materi ? '<p><b>Materi: ' + esc(p.materi) + '</b></p>' : '') +
+    return '<h3>Pertemuan ' + no + (jp ? ' (' + esc(jp) + ' JP)' : '') + '</h3>' + (p.materi ? '<p class="materi"><b>Materi: ' + esc(p.materi) + '</b></p>' : '') +
       '<table class="b"><thead><tr><th style="width:16%">Tahapan</th><th>Aktivitas Pembelajaran</th><th style="width:13%">Alokasi Waktu</th></tr></thead><tbody>' + (rows || '<tr><td colspan="3">-</td></tr>') + '</tbody></table>';
   };
   let semuaPertemuan = '';
@@ -301,10 +311,10 @@ function htmlDokumenRpm(d, s) {
       '<p><b>3. Asesmen Sumatif</b></p>' + teksKeHtml(d.asesmen_sumatif)) +
     bagian('G. PENGAYAAN DAN REMEDIAL', '<p><b>Pengayaan</b></p><p>Peserta didik yang telah mencapai ketuntasan diberikan kegiatan berikut.</p>' + ol(d.pengayaan) +
       '<p><b>Remedial</b></p><p>Peserta didik yang belum mencapai ketuntasan memperoleh bimbingan melalui kegiatan berikut.</p>' + ol(d.remedial)) +
-    bagian('H. REFLEKSI', '<p><b>Refleksi Peserta Didik</b></p>' + ol(d.refleksi_murid) + '<p><b>Refleksi Guru</b></p>' + ol(d.refleksi_guru)) +
+    '<div class="akhir">' + bagian('H. REFLEKSI', '<p><b>Refleksi Peserta Didik</b></p>' + ol(d.refleksi_murid) + '<p><b>Refleksi Guru</b></p>' + ol(d.refleksi_guru)) +
     '<table class="ttd"><tr><td>Mengetahui,<br>Kepala ' + esc(s.nama_sekolah || '') + '<div class="ruang"></div>' + nama(s.kepala_sekolah) + '<br>' + nip(s.nip_kepala) + '</td>' +
     '<td>' + esc(s.kota_dokumen ? s.kota_dokumen + ', ' : '') + esc(tgl) + '<br>Guru ' + (d.kelas ? 'Kelas ' + esc(String(KELAS_ROMAWI[d.kelas] || d.kelas).split(' ')[0]) : 'Mata Pelajaran') +
-    '<div class="ruang"></div>' + nama(s.nama_guru) + '<br>' + nip(s.nip) + '</td></tr></table>';
+    '<div class="ruang"></div>' + nama(s.nama_guru) + '<br>' + nip(s.nip) + '</td></tr></table></div>';
 
   return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>RPM ' + esc(d.mapel || '') + '</title><style>' + CSS_RPM + '</style></head><body>' + body + '</body></html>';
 }
