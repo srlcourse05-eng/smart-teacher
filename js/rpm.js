@@ -14,7 +14,7 @@ const KET_PERTEMUAN = 'Format: baris "Materi: ...", lalu "== Kegiatan Awal | 15 
 // Definisi formulir: bagian -> isian. Hanya data; tampilan dirakit oleh htmlFormRpm().
 const FORM_RPM = [
   { judul: 'Identitas Pembelajaran', ikon: 'file-text', ket: 'Nama penyusun dan satuan pendidikan diambil otomatis dari menu Pengaturan.', isi: [
-    { id: 'judul', label: 'Judul RPM', opsional: true, penuh: true, hint: 'Bila dikosongkan, judul dibuat otomatis dari mata pelajaran, kelas, dan materi.' },
+    { id: 'judul', label: 'Judul RPM', opsional: true, penuh: true, hint: 'Bila dikosongkan, judul dibuat otomatis dari mata pelajaran, kelas, dan topik.' },
     { id: 'mapel', label: 'Mata pelajaran', wajib: true, placeholder: 'Contoh: Matematika' },
     { id: 'kelas', label: 'Kelas', wajib: true, tipe: 'select', pilihan: ['1', '2', '3', '4', '5', '6'] },
     { id: 'fase', label: 'Fase', tipe: 'select', pilihan: ['A', 'B', 'C'], hint: 'Terisi otomatis dari kelas; dapat diubah.' },
@@ -22,7 +22,8 @@ const FORM_RPM = [
     { id: 'tahun_pelajaran', label: 'Tahun pelajaran', placeholder: '2026/2027' },
     { id: 'jumlah_pertemuan', label: 'Jumlah pertemuan', tipe: 'select', pilihan: ['1', '2', '3', '4'] },
     { id: 'alokasi_waktu', label: 'Alokasi waktu per pertemuan', placeholder: 'Contoh: 3 JP (3 × 35 menit)', hint: 'Tulis dengan pola jumlah × menit agar pembagian waktu kegiatan terisi otomatis.' },
-    { id: 'materi', label: 'Bab / topik', wajib: true, penuh: true, placeholder: 'Contoh: Bab 5 / Luas Daerah Bangun Datar' },
+    { id: 'materi', label: 'Bab/Materi', wajib: true, penuh: true, placeholder: 'Contoh: Bab 5 - Bangun Datar', hint: 'Bab ke berapa dan materi bab tersebut. Hanya untuk identitas RPM.' },
+    { id: 'topik', label: 'Topik', wajib: true, penuh: true, placeholder: 'Contoh: Luas persegi dan persegi panjang', hint: 'Sub materi yang dipelajari. Menjadi acuan judul, rincian materi, CP/TP, kegiatan, dan asesmen.' },
     { id: 'tanggal_dokumen', label: 'Tanggal dokumen', tipe: 'date', opsional: true, hint: 'Dipakai pada tanda tangan. Kosong = tanggal saat dicetak.' }
   ] },
   { judul: 'Model dan Metode', ikon: 'users', ket: 'Pilihan Anda menjadi dasar AI menyusun sintaks kegiatan inti.', isi: [
@@ -67,7 +68,7 @@ const FORM_RPM = [
 ];
 
 const AI_BAR = {
-  dasar: { id: 'ai-dasar', label: 'Susun bagian dasar dengan AI', hint: 'Mengisi identifikasi murid, materi, dimensi, CP, lintas disiplin, TP, dan pendekatan. Isi mata pelajaran, kelas, bab/topik, model, dan metode lebih dulu.' },
+  dasar: { id: 'ai-dasar', label: 'Susun bagian dasar dengan AI', hint: 'Mengisi identifikasi murid, materi, dimensi, CP, lintas disiplin, TP, dan pendekatan. Isi mata pelajaran, kelas, topik, model, dan metode lebih dulu.' },
   pengalaman: { id: 'ai-pengalaman', label: 'Susun pengalaman belajar dengan AI', hint: 'Satu pertemuan per permintaan, mengikuti sintaks model dan tiga tahapan belajar. Bisa memakan waktu beberapa menit.' },
   asesmen: { id: 'ai-asesmen', label: 'Susun asesmen dan refleksi dengan AI', hint: 'Memakai CP, TP, dan kegiatan pertemuan 1 sebagai acuan.' }
 };
@@ -79,6 +80,7 @@ const KUNCI_AI_RPM = ['mapel', 'kelas', 'fase', 'semester', 'tahun_pelajaran', '
 // Dokumen RPM lama (sebelum susunan baru) tetap bisa dibuka: isi lama dipindahkan ke bagian yang sepadan.
 function migrasiRpmLama(d) {
   if (!d.jumlah_pertemuan) d.jumlah_pertemuan = '1';
+  if (!d.topik) d.topik = d.materi || '';
   if (!d.pertemuan_1 && (d.langkah_pendahuluan || d.langkah_inti || d.langkah_penutup)) {
     const bagian = function (nama, t) { return t ? '== ' + nama + '\n' + String(t).split(/\r?\n/).map(function (x) { return x.replace(/^\s*[-•*]\s*/, ''); }).filter(Boolean).join('\n') : ''; };
     d.pertemuan_1 = ['Materi: ' + (d.materi || ''), bagian('Kegiatan Awal', d.langkah_pendahuluan), bagian('Kegiatan Inti', d.langkah_inti), bagian('Penutup', d.langkah_penutup)].filter(Boolean).join('\n');
@@ -291,7 +293,7 @@ function htmlDokumenRpm(d, s) {
   };
 
   const identitas = '<table class="kv">' + kv('Nama Penyusun', s.nama_guru) + kv('Satuan Pendidikan', s.nama_sekolah) + kv('Mata Pelajaran', d.mapel) +
-    kv('Kelas/Fase', d.kelas ? (KELAS_ROMAWI[d.kelas] || d.kelas) + (fase ? ' / ' + fase : '') : '') + kv('Bab/Topik', d.materi) + kv('Alokasi Waktu', d.alokasi_waktu) + '</table>';
+    kv('Kelas/Fase', d.kelas ? (KELAS_ROMAWI[d.kelas] || d.kelas) + (fase ? ' / ' + fase : '') : '') + kv('Bab/Materi', d.materi) + kv('Alokasi Waktu', d.alokasi_waktu) + '</table>';
 
   const body = '<h1>RENCANA PEMBELAJARAN MENDALAM (RPM)</h1>' + identitas +
     bagian('A. IDENTIFIKASI MURID', '<table class="b"><thead><tr><th style="width:24%">Kategori</th><th>Deskripsi</th></tr></thead><tbody>' +
@@ -385,7 +387,8 @@ async function editorRpm(root, param) {
     const g = {};
     if (!o.mapel) g.mapel = 'Mata pelajaran wajib diisi.';
     if (!o.kelas) g.kelas = 'Pilih kelas.';
-    if (!o.materi) g.materi = 'Materi wajib diisi.';
+    if (!o.materi) g.materi = 'Bab/Materi wajib diisi.';
+    if (!o.topik) g.topik = 'Topik wajib diisi.';
     const tp = /^(\d{4})\/(\d{4})$/.exec(o.tahun_pelajaran);
     if (o.tahun_pelajaran && (!tp || Number(tp[2]) !== Number(tp[1]) + 1)) g.tahun_pelajaran = 'Gunakan format 2026/2027.';
     if (o.status === 'Final') {
@@ -433,7 +436,7 @@ async function editorRpm(root, param) {
       if (pertama) { pertama.scrollIntoView({ block: 'center' }); pertama.focus(); }
       return false;
     }
-    if (!o.judul) { o.judul = ('RPM ' + o.mapel + ' Kelas ' + o.kelas + ' - ' + o.materi).slice(0, 200); $f('judul').value = o.judul; }
+    if (!o.judul) { o.judul = ('RPM ' + o.mapel + ' Kelas ' + o.kelas + ' - ' + o.topik).slice(0, 200); $f('judul').value = o.judul; }
     if (!o.fase) { o.fase = FASE_DARI_KELAS[o.kelas] || ''; $f('fase').value = o.fase; }
     const isi = Object.assign({ versi: 2 }, o, turunanLamaRpm(o));
     if (o.dl_meaningful || o.dl_joyful || o.dl_mindful) isi.pendekatan = 'Pembelajaran mendalam (bermakna, menggembirakan, berkesadaran)';
@@ -514,13 +517,14 @@ async function editorRpm(root, param) {
   function masukanAi(o) {
     const m = {};
     KUNCI_AI_RPM.forEach(function (k) { m[k] = o[k]; });
+    m.materi = o.topik;   // Bab/Materi hanya identitas; pembelajaran mengacu pada topik
     return m;
   }
   function wajibDasar(o) {
     const g = {};
     if (!o.mapel) g.mapel = 'Isi mata pelajaran terlebih dahulu.';
     if (!o.kelas) g.kelas = 'Pilih kelas terlebih dahulu.';
-    if (!o.materi) g.materi = 'Isi bab / topik terlebih dahulu.';
+    if (!o.topik) g.topik = 'Isi topik terlebih dahulu.';
     return g;
   }
   function setNilai(k, v) { $f(k).value = v; }
@@ -540,7 +544,7 @@ async function editorRpm(root, param) {
     const o = ambilNilai();
     const g = wajibDasar(o);
     tampilGalat(g);
-    if (Object.keys(g).length) { toast('Isi mata pelajaran, kelas, dan bab / topik terlebih dahulu.', 'galat'); return; }
+    if (Object.keys(g).length) { toast('Isi mata pelajaran, kelas, dan topik terlebih dahulu.', 'galat'); return; }
     if (ID_DASAR.some(function (k) { return o[k]; }) && !(await konfirmasi({ judul: 'Ganti bagian dasar?', pesan: 'Isian bagian dasar yang sudah Anda tulis (kecuali CP) akan diganti dengan usulan AI.', ya: 'Ganti' }))) return;
     await denganLoading(tombol, async function () {
       const h = await Api.panggil('aiRpm', { tugas: 'dasar', masukan: masukanAi(o) }, { timeout: 120000 });
@@ -552,7 +556,9 @@ async function editorRpm(root, param) {
       if (x.metode_usulan && !o.metode) setNilai('metode', x.metode_usulan);
       (x.pembagian_pertemuan || []).forEach(function (materi, i) {
         const el = $f('pertemuan_' + (i + 1));
-        if (el && !/^==/m.test(el.value)) el.value = 'Materi: ' + materi;
+        if (!el) return;
+        if (!/^==/m.test(el.value)) el.value = 'Materi: ' + materi;
+        else el.value = /^materi\s*:/i.test(el.value) ? el.value.replace(/^.*$/m, function () { return 'Materi: ' + materi; }) : 'Materi: ' + materi + '\n' + el.value;
       });
       selesaiAi('Usulan AI sudah masuk. Periksa dan edit sebelum menyimpan.');
     });
@@ -563,7 +569,7 @@ async function editorRpm(root, param) {
     const o = ambilNilai();
     const g = wajibDasar(o);
     tampilGalat(g);
-    if (Object.keys(g).length) { toast('Isi mata pelajaran, kelas, dan bab / topik terlebih dahulu.', 'galat'); return; }
+    if (Object.keys(g).length) { toast('Isi mata pelajaran, kelas, dan topik terlebih dahulu.', 'galat'); return; }
     if (o.kemitraan && !(await konfirmasi({ judul: 'Ganti deskripsi kemitraan?', pesan: 'Deskripsi kemitraan yang sudah Anda tulis akan diganti dengan usulan AI.', ya: 'Ganti' }))) return;
     await denganLoading(tombol, async function () {
       const m = masukanAi(o);
@@ -582,7 +588,7 @@ async function editorRpm(root, param) {
     if (!o.tp) g.tp = 'Isi atau susun Tujuan Pembelajaran terlebih dahulu.';
     if (!o.model) g.model = 'Isi model pembelajaran terlebih dahulu.';
     tampilGalat(g);
-    if (Object.keys(g).length) { toast(g.tp || g.model || 'Isi mata pelajaran, kelas, dan bab / topik terlebih dahulu.', 'galat'); return; }
+    if (Object.keys(g).length) { toast(g.tp || g.model || 'Isi mata pelajaran, kelas, dan topik terlebih dahulu.', 'galat'); return; }
     if (sudahAdaKegiatan(o) && !(await konfirmasi({ judul: 'Ganti pengalaman pembelajaran?', pesan: 'Kegiatan yang sudah Anda tulis pada pertemuan yang tampil akan diganti dengan draf AI.', ya: 'Ganti' }))) return;
     const n = jumlahPertemuan(o);
     await denganLoading(tombol, async function () {
@@ -606,7 +612,7 @@ async function editorRpm(root, param) {
     const g = wajibDasar(o);
     if (!o.tp) g.tp = 'Isi atau susun Tujuan Pembelajaran terlebih dahulu.';
     tampilGalat(g);
-    if (Object.keys(g).length) { toast(g.tp || 'Isi mata pelajaran, kelas, dan bab / topik terlebih dahulu.', 'galat'); return; }
+    if (Object.keys(g).length) { toast(g.tp || 'Isi mata pelajaran, kelas, dan topik terlebih dahulu.', 'galat'); return; }
     if (ID_ASESMEN.some(function (k) { return o[k]; }) && !(await konfirmasi({ judul: 'Ganti asesmen dan refleksi?', pesan: 'Bagian asesmen, pengayaan, remedial, dan refleksi yang sudah Anda tulis akan diganti dengan draf AI.', ya: 'Ganti' }))) return;
     await denganLoading(tombol, async function () {
       const m = masukanAi(o);
