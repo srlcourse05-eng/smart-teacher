@@ -64,23 +64,24 @@ function buatExcelPemetaan(mapel, kelas, blok) {
     }).join('') + '</row>');
     return n;
   };
-  const satukan = function (n) { gabung.push('A' + n + ':B' + n); };
-  satukan(tambah([['PEMETAAN MATERI', 1], ['', 1]], 30));
+  const satukan = function (n) { gabung.push('A' + n + ':C' + n); };
+  satukan(tambah([['PEMETAAN MATERI', 1], ['', 1], ['', 1]], 30));
   tambah([['Mata Pelajaran', 2], [mapel || '', 3]], 20);
   tambah([['Kelas', 2], [kelas ? Number(kelas) : '', 3]], 20);
-  satukan(tambah([['Isi nama bab di baris biru dengan pola "BAB 5 / Sudut", lalu tulis topik tiap pertemuan. Untuk bab tambahan, salin satu blok ke bawah.', 8]], 30));
+  satukan(tambah([['Isi nama bab di baris biru dengan pola "BAB 5 / Sudut", lalu tulis topik dan waktu (angka JP) tiap pertemuan. Untuk bab tambahan, salin satu blok ke bawah.', 8]], 30));
   blok.forEach(function (b) {
     tambah([]);
-    satukan(tambah([[b.bab, 4], ['', 4]], 22));
-    tambah([['Pertemuan', 5], ['Topik Materi', 5]], 20);
-    b.baris.forEach(function (r) { tambah([[r[0] === '' ? '' : Number(r[0]), 6], [r[1], 7]]); });
+    satukan(tambah([[b.bab, 4], ['', 4], ['', 4]], 22));
+    tambah([['Pertemuan', 5], ['Topik Materi', 5], ['Waktu (JP)', 5]], 20);
+    b.baris.forEach(function (r) { tambah([[r[0] === '' ? '' : Number(r[0]), 6], [r[1], 7], [r[2] ? Number(r[2]) : '', 6]]); });
   });
   const x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
   const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   const sheet = x + '<worksheet xmlns="' + ns + '"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><sheetFormatPr defaultRowHeight="18" customHeight="1"/>' +
-    '<cols><col min="1" max="1" width="18" customWidth="1"/><col min="2" max="2" width="72" customWidth="1"/></cols><sheetData>' + baris.join('') + '</sheetData>' +
+    '<cols><col min="1" max="1" width="18" customWidth="1"/><col min="2" max="2" width="62" customWidth="1"/><col min="3" max="3" width="14" customWidth="1"/></cols><sheetData>' + baris.join('') + '</sheetData>' +
     '<mergeCells count="' + gabung.length + '">' + gabung.map(function (g) { return '<mergeCell ref="' + g + '"/>'; }).join('') + '</mergeCells>' +
+    '<dataValidations count="1"><dataValidation type="list" allowBlank="1" sqref="B2"><formula1>"' + amanXml_(DAFTAR_MAPEL.join(',')) + '"</formula1></dataValidation></dataValidations>' +
     '<pageMargins left="0.6" right="0.6" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToHeight="0"/></worksheet>';
   const font = function (ukuran, warna, gaya) { return '<font>' + (gaya || '') + '<sz val="' + ukuran + '"/><color rgb="' + warna + '"/><name val="Calibri"/><family val="2"/></font>'; };
   const isian = function (w) { return '<fill><patternFill patternType="solid"><fgColor rgb="' + w + '"/><bgColor indexed="64"/></patternFill></fill>'; };
@@ -162,7 +163,7 @@ function uraikanPemetaan(rows) {
     if (/^mata pelajaran\s*:?$/i.test(t[0] || '')) { hasil.mapel = t[1] || ''; return; }
     if (/^kelas\s*:?$/i.test(t[0] || '')) { hasil.kelas = (/[1-6]/.exec(t[1] || '') || [''])[0]; return; }
     const ip = t.findIndex(function (x) { return /^pertemuan/i.test(x); }), it = t.findIndex(function (x) { return /topik/i.test(x); });
-    if (ip >= 0 && it >= 0) { kolom = { p: ip, t: it, b: t.findIndex(function (x) { return /^bab$/i.test(x); }) }; return; }
+    if (ip >= 0 && it >= 0) { kolom = { p: ip, t: it, j: t.findIndex(function (x) { return /\bjp\b|waktu/i.test(x); }), b: t.findIndex(function (x) { return /^bab$/i.test(x); }) }; return; }
     if (ada.length === 1 && /^bab\b/i.test(ada[0])) { bab = rapikanBab(ada[0]); return; }
     if (!kolom) { if (ada.length === 1 && !hasil.mapel && !bab) hasil.mapel = ada[0]; return; }
     if (kolom.b >= 0 && t[kolom.b]) bab = rapikanBab(t[kolom.b]);
@@ -170,7 +171,8 @@ function uraikanPemetaan(rows) {
     if (!topik) return;
     let ke = parseInt(String(t[kolom.p] || '').replace(/[^\d]/g, ''), 10);
     if (!ke) { const sebelum = hasil.baris[hasil.baris.length - 1]; ke = sebelum && sebelum.bab === bab ? Number(sebelum.pertemuan) + 1 : 1; }
-    hasil.baris.push({ bab: bab, pertemuan: String(ke), topik: topik });
+    const jp = kolom.j >= 0 ? (/\d+/.exec(t[kolom.j] || '') || [''])[0] : '';
+    hasil.baris.push({ bab: bab, pertemuan: String(ke), topik: topik, jp: jp });
   });
   return hasil;
 }
@@ -179,7 +181,7 @@ function uraikanPemetaan(rows) {
 
 async function muatPemetaan() { return (await Api.ambil('pemetaanDaftar', {})).data.items || []; }
 
-function samaMapel_(a, b) { return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase(); }
+function samaMapel_(a, b) { return normalMapel(a).toLowerCase() === normalMapel(b).toLowerCase(); }
 
 function saringPemetaan(semua, mapel, kelas) {
   return semua.filter(function (r) { return samaMapel_(r.mapel, mapel) && String(r.kelas) === String(kelas); })
@@ -208,16 +210,19 @@ async function halamanPemetaan(root) {
   root.innerHTML =
     '<div class="judul-halaman"><div><h1>Pemetaan Materi</h1><p>Susun BAB, pertemuan, dan topik materi sebagai acuan saat membuat RPM.</p></div></div>' +
     '<section class="kartu bagian-form"><div class="kartu-isi"><div class="form-grid">' +
-    '<div class="field penuh"><label for="p-peta">Pemetaan tersimpan</label><select class="pilih" id="p-peta"></select></div>' +
-    '<div class="field"><label for="p-mapel">Mata pelajaran</label><input class="input" id="p-mapel" maxlength="100" placeholder="Contoh: Matematika"></div>' +
+    '<div class="field penuh"><label>Pemetaan tersimpan</label><div id="p-peta"></div></div>' +
+    '<div class="field"><label for="p-mapel">Mata pelajaran</label><select class="pilih" id="p-mapel">' + htmlOpsiMapel('') + '</select></div>' +
     '<div class="field"><label for="p-kelas">Kelas</label><select class="pilih" id="p-kelas"><option value="">Pilih</option>' + [1, 2, 3, 4, 5, 6].map(function (n) { return '<option>' + n + '</option>'; }).join('') + '</select></div>' +
     '</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">' +
     tombol('p-template', 'btn-garis', 'file-down', 'Unduh template Excel') + tombol('p-impor', 'btn-garis', 'upload', 'Impor Excel') + tombol('p-ekspor', 'btn-garis', 'download', 'Ekspor Excel') +
     '<input type="file" id="p-berkas" accept=".xlsx" hidden></div>' +
-    '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:640px"><thead><tr style="text-align:left"><th style="padding:6px;width:80px">BAB ke</th><th style="padding:6px;width:26%">Materi BAB</th><th style="padding:6px;width:110px">Pertemuan ke</th><th style="padding:6px">Topik Materi</th><th style="width:48px"></th></tr></thead><tbody id="p-isi"></tbody></table></div>' +
+    '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:640px"><thead><tr style="text-align:left"><th style="padding:6px;width:80px">BAB ke</th><th style="padding:6px;width:26%">Materi BAB</th><th style="padding:6px;width:110px">Pertemuan ke</th><th style="padding:6px">Topik Materi</th><th style="padding:6px;width:100px">Waktu (JP)</th><th style="width:48px"></th></tr></thead><tbody id="p-isi"></tbody></table></div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">' + tombol('p-tambah', 'btn-garis', 'plus', 'Tambah pertemuan') + tombol('p-hapus', 'btn-garis', 'trash-2', 'Hapus pemetaan') + tombol('p-simpan', 'btn-utama', 'save', 'Simpan') + '</div></div></section>';
   const $p = function (k) { return root.querySelector('#p-' + k); };
   Aplikasi.tahan = function () { return dirty; };
+  jagaPilihanMapel($p('mapel'));
+  const terbuka = {};
+  ingatFolder($p('peta'), terbuka);
 
   function daftarPeta() {
     const peta = {};
@@ -226,9 +231,14 @@ async function halamanPemetaan(root) {
   }
   function isiPilihan() {
     const d = daftarPeta();
-    $p('peta').innerHTML = '<option value="">+ Pemetaan baru</option>' + d.map(function (x, i) {
-      return '<option value="' + i + '"' + (asal && samaMapel_(x.mapel, asal.mapel) && x.kelas === asal.kelas ? ' selected' : '') + '>' + esc(x.mapel) + ' · Kelas ' + esc(x.kelas) + '</option>';
-    }).join('');
+    $p('peta').innerHTML = '<button type="button" class="btn btn-garis" data-peta="" style="margin-bottom:10px">' + ikon('plus') + ' Pemetaan baru</button>' +
+      kelompokMapel(d.map(function (x, i) { return { mapel: x.mapel, kelas: x.kelas, i: i }; })).map(function (f) {
+        const aktif = asal && samaMapel_(f[0], asal.mapel);
+        return htmlFolder(f[0], f[1].length + ' kelas', '<div style="display:flex;flex-wrap:wrap;gap:8px">' + f[1].map(function (x) {
+          return '<button type="button" class="btn ' + (aktif && x.kelas === asal.kelas ? 'btn-utama' : 'btn-garis') + '" data-peta="' + x.i + '">' + ikon('file-text') + ' Kelas ' + esc(x.kelas) + '</button>';
+        }).join('') + '</div>', aktif || terbuka[f[0]]);
+      }).join('');
+    muatIkon();
   }
   function tambahBaris(r) {
     const tr = document.createElement('tr');
@@ -237,6 +247,7 @@ async function halamanPemetaan(root) {
       '<td style="padding:4px"><input class="input p-babmateri" maxlength="140" placeholder="Sudut" value="' + esc(b.materi) + '"></td>' +
       '<td style="padding:4px"><input class="input p-ke" type="number" min="1" max="200" value="' + esc(r.pertemuan || '') + '"></td>' +
       '<td style="padding:4px"><input class="input p-topik" maxlength="300" value="' + esc(r.topik || '') + '"></td>' +
+      '<td style="padding:4px"><input class="input p-jp" type="number" min="1" max="12" value="' + esc(r.jp || '') + '"></td>' +
       '<td style="padding:4px"><button type="button" class="btn-ikon p-buang" aria-label="Hapus baris">' + ikon('x') + '</button></td>';
     $p('isi').appendChild(tr);
   }
@@ -248,7 +259,7 @@ async function halamanPemetaan(root) {
   function bacaBaris() {
     return Array.prototype.map.call($p('isi').querySelectorAll('tr'), function (tr) {
       const ke = tr.querySelector('.p-babke').value.replace(/^\s*bab\s*/i, '').trim(), materi = tr.querySelector('.p-babmateri').value.trim();
-      return { bab: gabungBab(ke, materi), lengkap: !!(ke && materi), pertemuan: tr.querySelector('.p-ke').value.trim(), topik: tr.querySelector('.p-topik').value.trim() };
+      return { bab: gabungBab(ke, materi), lengkap: !!(ke && materi), pertemuan: tr.querySelector('.p-ke').value.trim(), topik: tr.querySelector('.p-topik').value.trim(), jp: tr.querySelector('.p-jp').value.trim() };
     }).filter(function (r) { return r.topik; });
   }
   async function bolehBuang() {
@@ -263,11 +274,13 @@ async function halamanPemetaan(root) {
     dirty = false;
   }
 
-  $p('peta').addEventListener('change', async function () {
-    const x = daftarPeta()[$p('peta').value] || null;
-    if (await bolehBuang()) buka(x); else isiPilihan();
+  $p('peta').addEventListener('click', async function (e) {
+    const b = e.target.closest('[data-peta]');
+    if (!b) return;
+    const x = daftarPeta()[b.dataset.peta] || null;
+    if (await bolehBuang()) buka(x);
   });
-  ['mapel', 'kelas'].forEach(function (k) { $p(k).addEventListener('input', function () { dirty = true; }); });
+  ['mapel', 'kelas'].forEach(function (k) { $p(k).addEventListener('change', function () { dirty = true; }); });
   $p('isi').addEventListener('input', function () { dirty = true; });
   $p('isi').addEventListener('click', function (e) {
     const b = e.target.closest('.p-buang');
@@ -277,7 +290,7 @@ async function halamanPemetaan(root) {
   });
   $p('tambah').addEventListener('click', function () {
     const t = $p('isi').querySelector('tr:last-child');
-    tambahBaris(t ? { bab: gabungBab(t.querySelector('.p-babke').value, t.querySelector('.p-babmateri').value), pertemuan: (Number(t.querySelector('.p-ke').value) || 0) + 1 } : { pertemuan: 1 });
+    tambahBaris(t ? { bab: gabungBab(t.querySelector('.p-babke').value, t.querySelector('.p-babmateri').value), pertemuan: (Number(t.querySelector('.p-ke').value) || 0) + 1, jp: t.querySelector('.p-jp').value } : { pertemuan: 1 });
     muatIkon();
     dirty = true;
   });
@@ -285,7 +298,7 @@ async function halamanPemetaan(root) {
   const namaBerkas = function (awal) { return (awal + ' ' + ($p('mapel').value.trim() || '') + ($p('kelas').value ? ' Kelas ' + $p('kelas').value : '')).replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim() + '.xlsx'; };
   $p('template').addEventListener('click', function () {
     const kosong = [1, 2, 3].map(function (n) {
-      return { bab: 'BAB ' + n + ' / ', baris: Array.from({ length: 15 }, function (_, i) { return [i + 1, '']; }) };
+      return { bab: 'BAB ' + n + ' / ', baris: Array.from({ length: 15 }, function (_, i) { return [i + 1, '', '']; }) };
     });
     unduhBlob_(buatExcelPemetaan($p('mapel').value.trim(), $p('kelas').value, kosong), namaBerkas('Template Pemetaan Materi'));
   });
@@ -296,7 +309,7 @@ async function halamanPemetaan(root) {
     baris.forEach(function (r) {
       let b = blok.filter(function (x) { return x.bab === (r.bab || 'BAB'); })[0];
       if (!b) { b = { bab: r.bab || 'BAB', baris: [] }; blok.push(b); }
-      b.baris.push([r.pertemuan, r.topik]);
+      b.baris.push([r.pertemuan, r.topik, r.jp]);
     });
     unduhBlob_(buatExcelPemetaan($p('mapel').value.trim(), $p('kelas').value, blok), namaBerkas('Pemetaan Materi'));
   });
@@ -330,6 +343,7 @@ async function halamanPemetaan(root) {
     const mapel = $p('mapel').value.trim(), kelas = $p('kelas').value, baris = bacaBaris();
     if (!mapel || !kelas) { toast('Isi mata pelajaran dan kelas.', 'galat'); return; }
     if (!baris.length) { toast('Isi minimal satu topik materi.', 'galat'); return; }
+    if (baris.some(function (r) { return r.jp && !(Number(r.jp) >= 1 && Number(r.jp) <= 12); })) { toast('Waktu diisi angka 1 sampai 12 JP.', 'galat'); return; }
     if (baris.some(function (r) { return !r.lengkap || !(Number(r.pertemuan) >= 1); })) { toast('Setiap topik harus punya BAB ke, materi BAB, dan nomor pertemuan.', 'galat'); return; }
     const lain = daftarPeta().filter(function (x) { return samaMapel_(x.mapel, mapel) && x.kelas === kelas; })[0];
     if (lain && !(asal && samaMapel_(asal.mapel, mapel) && asal.kelas === kelas) && !(await konfirmasi({ judul: 'Ganti pemetaan?', pesan: 'Pemetaan ' + mapel + ' Kelas ' + kelas + ' sudah ada dan akan diganti.', ya: 'Ganti' }))) return;

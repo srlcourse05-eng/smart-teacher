@@ -450,6 +450,11 @@ async function editorLkm(root, param, rpmAwal) {
   muatIkon();
 
   const $f = function (k) { return root.querySelector('#f-' + k); };
+  jagaPilihanMapel($f('mapel'));
+  pasangPetaDokumen({ sebelum: root.querySelector('#w-materi'), mapel: $f('mapel'), kelas: $f('kelas'), isi: function (r) {
+    isiIsian($f('materi'), r.topik);
+    if (Number(r.jp)) isiIsian($f('alokasi_waktu'), alokasiDariJp(r.jp));
+  } });
   const ids = semuaIdLkm();
 
   function ambilNilai() {

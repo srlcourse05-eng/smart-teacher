@@ -165,6 +165,8 @@ function buatHalamanModul(cfg) {
       muatIkon();
 
       const hasil = root.querySelector('#hasil');
+      const terbuka = {};
+      ingatFolder(hasil, terbuka);
       async function muat() {
         hasil.innerHTML = htmlSkeleton(5);
         try {
@@ -174,7 +176,12 @@ function buatHalamanModul(cfg) {
             const disaring = root.querySelector('#cari').value || root.querySelector('#status').value;
             hasil.innerHTML = '<div class="kartu">' + htmlKosong(ui.ikon, disaring ? 'Tidak ada hasil' : 'Belum ada ' + ui.label, disaring ? 'Ubah kata kunci atau filter pencarian.' : 'Dokumen yang Anda simpan akan muncul di sini.') + '</div>';
           } else {
-            hasil.innerHTML = '<p class="jumlah-hasil">' + d.total + ' dokumen</p>' + tabelDokumen(d.items);
+            const disaring = root.querySelector('#cari').value || root.querySelector('#status').value;
+            const folder = kelompokMapel(d.items);
+            hasil.innerHTML = '<p class="jumlah-hasil">' + d.total + ' dokumen</p>' + folder.map(function (f) {
+              const isi = f[1].slice().sort(function (a, b) { return String(a.kelas).localeCompare(String(b.kelas)); });
+              return htmlFolder(f[0], isi.length, tabelDokumen(isi), disaring || folder.length === 1 || terbuka[f[0]]);
+            }).join('');
           }
         } catch (err) {
           hasil.innerHTML = '<div class="kartu">' + htmlGalat(err.message) + '</div>';

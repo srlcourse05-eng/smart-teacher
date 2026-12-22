@@ -192,7 +192,9 @@ function htmlFieldRpm(f, nilai) {
   const id = 'f-' + f.id;
   const label = '<label for="' + id + '">' + esc(f.label) + (f.wajib ? ' <span style="color:var(--merah-600)" aria-hidden="true">*</span>' : '') + (f.opsional ? ' <span class="opsional">(opsional)</span>' : '') + '</label>';
   let kontrol;
-  if (f.tipe === 'textarea') {
+  if (f.id === 'mapel') {
+    kontrol = '<select class="pilih" id="' + id + '">' + htmlOpsiMapel(nilai) + '</select>';
+  } else if (f.tipe === 'textarea') {
     kontrol = '<textarea class="textarea" id="' + id + '" rows="' + (f.baris || 4) + '" maxlength="' + (f.maks || 3000) + '">' + esc(nilai) + '</textarea>';
   } else if (f.tipe === 'select') {
     kontrol = '<select class="pilih" id="' + id + '"><option value="">Pilih</option>' +
@@ -582,7 +584,7 @@ async function editorRpm(root, param) {
     const daftar = cocokPeta().filter(function (r) { return r.bab === pilihBab.value; });
     if (e.target === pilihBab) {
       kotakPeta.querySelector('#peta-topik').innerHTML = daftar.length ? '<p class="hint">Centang 1 sampai ' + MAKS_PERTEMUAN + ' pertemuan untuk RPM ini.</p>' + daftar.map(function (r, i) {
-        return '<label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;cursor:pointer"><input type="checkbox" class="cek-peta" value="' + i + '"> <span>Pertemuan ' + esc(r.pertemuan) + ': ' + esc(r.topik) + '</span></label>';
+        return '<label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;cursor:pointer"><input type="checkbox" class="cek-peta" value="' + i + '"> <span>Pertemuan ' + esc(r.pertemuan) + ': ' + esc(r.topik) + (r.jp ? ' (' + esc(r.jp) + ' JP)' : '') + '</span></label>';
       }).join('') : '';
       return;
     }
@@ -591,6 +593,12 @@ async function editorRpm(root, param) {
     if (!pilih.length) return;
     topikPeta = pilih.map(function (r) { return r.topik; });
     $f('materi').value = pilihBab.value;
+    const jp = pilih.map(function (r) { return Number(r.jp) || 0; }).filter(Boolean);
+    if (jp.length) {
+      $f('alokasi_waktu').value = alokasiDariJp(jp[0]);
+      $f('alokasi_waktu').dispatchEvent(new Event('input', { bubbles: true }));
+      if (jp.some(function (x) { return x !== jp[0]; })) toast('JP tiap pertemuan berbeda. RPM memakai ' + jp[0] + ' JP; pisahkan RPM bila perlu.', 'info');
+    }
     $f('topik').value = topikPeta.filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ').slice(0, 400);
     $f('jumlah_pertemuan').value = String(pilih.length);
     aturPertemuan();

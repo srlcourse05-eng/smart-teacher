@@ -424,7 +424,7 @@ async function editorJurnal(root, param, rpmAwal) {
       '<div class="field"><label>&nbsp;</label><button type="button" class="btn btn-garis" id="j-isi-ulang">' + ikon('refresh-cw') + ' Isi ulang dari RPM</button></div>') +
     bagian('calendar-days', 'Hari, Kelas, dan Materi', 'Identitas baris jurnal.',
       teks('tanggal', 'Tanggal', { tipe: 'date' }) + teks('jam_pelajaran', 'Jam ke- (JP)', { contoh: '1-3', maks: 60 }) +
-      teks('mapel', 'Mata pelajaran') + pilih('kelas', 'Kelas', ['', '1', '2', '3', '4', '5', '6']) +
+      bungkus('mapel', 'Mata pelajaran', '<select class="pilih" id="j-mapel">' + htmlOpsiMapel(nilai('mapel')) + '</select>', {}) + pilih('kelas', 'Kelas', ['', '1', '2', '3', '4', '5', '6']) +
       teks('rombel', 'Rombel (opsional)', { contoh: 'A', maks: 5 }) + pilih('semester', 'Semester', ['', 'Ganjil', 'Genap']) +
       teks('tahun_pelajaran', 'Tahun ajaran', { contoh: '2026/2027', maks: 9 }) + teks('bab', 'Bab', { contoh: 'Daerahku dan Kekayaan Alamnya' }) +
       teks('materi', 'Materi pokok', { penuh: true })) +
@@ -474,6 +474,13 @@ async function editorJurnal(root, param, rpmAwal) {
     return o;
   }
 
+  jagaPilihanMapel($j('mapel'));
+  pasangPetaDokumen({ sebelum: $j('bab').closest('.field'), mapel: $j('mapel'), kelas: $j('kelas'), isi: function (r) {
+    isiIsian($j('bab'), r.bab);
+    isiIsian($j('materi'), r.topik);
+    if (Number(r.jp) && !$j('jam_pelajaran').value.trim()) isiIsian($j('jam_pelajaran'), Number(r.jp) > 1 ? '1-' + r.jp : '1');
+  } });
+
   const wadahTerkait = root.querySelector('#daftar-terkait');
   function gambarTerkait() { wadahTerkait.innerHTML = htmlTerkait(tersedia, terkait, !!$j('sumber_id').value); }
   async function muatTerkait(rid) {
@@ -516,6 +523,8 @@ async function editorJurnal(root, param, rpmAwal) {
       ['mapel', 'kelas', 'semester', 'tahun_pelajaran'].forEach(function (k) { if (rpm[k]) $j(k).value = rpm[k]; });
       ISIAN_RPM.forEach(function (k) { if (timpa || !$j(k).value.trim()) $j(k).value = h[k]; });
       root.querySelectorAll('#j-dimensi input').forEach(function (c) { c.checked = h.dimensi.indexOf(c.value) >= 0; });
+      const jp = jpDariAlokasi(rpm.alokasi_waktu);
+      if (jp && !$j('jam_pelajaran').value.trim()) $j('jam_pelajaran').value = jp > 1 ? '1-' + jp : '1';
       tandaiUbah();
       if (!h.ada_kegiatan) toast('RPM ini belum memiliki pengalaman belajar untuk pertemuan ke-' + ke + '. Isi kegiatannya manual atau lengkapi RPM.', 'info');
       else toast('Terisi dari RPM, pertemuan ke-' + ke + ' dari ' + h.jumlah_pertemuan + '. Periksa sebelum menyimpan.', 'sukses');
@@ -726,6 +735,8 @@ async function daftarJurnal(root) {
 
   const hasil = root.querySelector('#hasil');
   let semua = [];
+  const terbuka = {};
+  ingatFolder(hasil, terbuka);
   const $ = function (k) { return root.querySelector('#' + k); };
 
   function ringkasRekap() {
@@ -740,14 +751,18 @@ async function daftarJurnal(root) {
   function tampil() {
     const dari = $('dari').value, sampai = $('sampai').value, kelas = $('f-kelas-daftar').value, mapel = $('f-mapel-daftar').value;
     const items = semua.filter(function (x) {
-      return (!dari || (x.tanggal && x.tanggal >= dari)) && (!sampai || (x.tanggal && x.tanggal <= sampai)) && (!kelas || x.kelas === kelas) && (!mapel || x.mapel === mapel);
+      return (!dari || (x.tanggal && x.tanggal >= dari)) && (!sampai || (x.tanggal && x.tanggal <= sampai)) && (!kelas || x.kelas === kelas) && (!mapel || normalMapel(x.mapel) === mapel);
     }).sort(function (a, b) { return a.tanggal < b.tanggal ? 1 : a.tanggal > b.tanggal ? -1 : 0; })
       .map(function (x) { return Object.assign({}, x, { jenis: x.materi || '' }); });
     if (!items.length) {
       const disaring = $('cari').value || $('status').value || dari || sampai || kelas || mapel;
       hasil.innerHTML = '<div class="kartu">' + htmlKosong('notebook-pen', disaring ? 'Tidak ada hasil' : 'Belum ada jurnal', disaring ? 'Ubah kata kunci atau filter pencarian.' : 'Jurnal yang Anda simpan akan muncul di sini.') + '</div>';
     } else {
-      hasil.innerHTML = '<p class="jumlah-hasil">' + items.length + ' jurnal</p>' + tabelDokumen(items);
+      const folder = kelompokMapel(items);
+      const disaring = $('cari').value || $('status').value || dari || sampai || kelas || mapel;
+      hasil.innerHTML = '<p class="jumlah-hasil">' + items.length + ' jurnal</p>' + folder.map(function (f) {
+        return htmlFolder(f[0], f[1].length, tabelDokumen(f[1]), disaring || folder.length === 1 || terbuka[f[0]]);
+      }).join('');
     }
     muatIkon();
   }
@@ -759,7 +774,7 @@ async function daftarJurnal(root) {
       semua = h.data.items;
       const pilihan = $('f-mapel-daftar');
       const dipilih = pilihan.value;
-      const daftarMapel = semua.map(function (x) { return x.mapel; }).filter(function (m, i, a) { return m && a.indexOf(m) === i; }).sort();
+      const daftarMapel = semua.map(function (x) { return normalMapel(x.mapel); }).filter(function (m, i, a) { return m && a.indexOf(m) === i; }).sort();
       pilihan.innerHTML = '<option value="">Semua mapel</option>' + daftarMapel.map(function (m) { return '<option' + (m === dipilih ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('');
       ringkasRekap();
       tampil();
