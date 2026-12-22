@@ -125,9 +125,24 @@ async function daftarKoku(root) {
   root.innerHTML = '<section class="kartu bagian-form"><div class="kartu-kepala"><div class="kepala-judul"><div class="titik">' + ikon('sprout') + '</div><div><h3>Program Kokurikuler</h3>' +
     '<p>Program satu semester, ' + MIN_KOKU + '–' + MAKS_KOKU + ' pertemuan.</p></div></div><a class="btn btn-utama" href="#/kokurikuler/baru">' + ikon('plus') + ' Buat program</a></div><div class="kartu-isi">' +
     (items.length ? items.map(function (x) {
-      return '<p style="margin:0 0 8px"><a class="btn btn-garis" style="width:100%;justify-content:flex-start" href="#/kokurikuler/' + esc(x.id) + '">' + ikon('file-text') + ' Kelas ' + esc(x.kelas) + ' · Semester ' + esc(x.semester) +
-        ' · ' + esc(x.tahun) + ' · ' + esc(x.jumlah) + ' pertemuan</a></p>';
+      const nama = 'Kelas ' + x.kelas + ' · Semester ' + x.semester + ' · ' + x.tahun;
+      return '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;margin-bottom:8px">' +
+        '<div style="flex:1;min-width:200px"><b>' + esc(nama) + '</b><div class="hint">' + esc(x.jumlah) + ' pertemuan · diubah ' + esc(waktuLengkap(x.diperbarui)) + '</div></div>' +
+        '<a class="btn btn-garis" href="#/kokurikuler/' + encodeURIComponent(x.id) + '">' + ikon('pencil') + ' Edit</a>' +
+        '<button type="button" class="btn btn-garis" data-hapus="' + esc(x.id) + '" data-nama="' + esc(nama) + '">' + ikon('trash-2') + ' Hapus</button></div>';
     }).join('') : htmlKosong('sprout', 'Belum ada program', 'Klik "Buat program" untuk memulai.')) + '</div></section>';
+  root.querySelectorAll('[data-hapus]').forEach(function (tbl) {
+    tbl.addEventListener('click', async function () {
+      if (!(await konfirmasi({ judul: 'Hapus program', pesan: 'Hapus program ' + tbl.dataset.nama + '? Data tidak bisa dikembalikan.', ya: 'Hapus', bahaya: true }))) return;
+      await denganLoading(tbl, async function () {
+        try {
+          const h = await Api.ambil('kokurikulerHapus', { id: tbl.dataset.hapus });
+          toast(h.pesan, 'sukses');
+          if (root.isConnected) await daftarKoku(root);
+        } catch (err) { toast(err.message, 'galat'); }
+      });
+    });
+  });
   muatIkon();
 }
 
@@ -173,7 +188,7 @@ async function editorKoku(root, param) {
       f('hari', 'Hari pelaksanaan', inp('hari')) + area('nilai', 'Nilai yang dikuatkan', 'Satu baris per nilai. Kosong = dimensi yang dipakai.') +
       area('produk', 'Produk akhir', 'Satu baris per produk. Kosong = dari nama kegiatan.') + area('asesmen', 'Asesmen', 'Satu baris per cara asesmen.') + '</div>') +
     '<div style="' + deret + '">' + tombol('k-simpan', 'btn-utama', 'save', 'Simpan') + tombol('k-pratinjau', 'btn-garis', 'eye', 'Pratinjau') + tombol('k-cetak', 'btn-garis', 'printer', 'Cetak / Simpan PDF') +
-    (id ? tombol('k-hapus', 'btn-garis', 'trash-2', 'Hapus') : '') + '<a class="btn btn-garis" href="#/kokurikuler">Kembali</a></div>';
+    tombol('k-hapus', 'btn-garis', 'trash-2', 'Hapus') + '<a class="btn btn-garis" href="#/kokurikuler">Kembali</a></div>';
 
   const q = function (s) { return root.querySelector(s); };
   const status = function (t) { q('#k-status').textContent = t || ''; };
@@ -390,6 +405,7 @@ async function editorKoku(root, param) {
         toast(h.pesan, 'sukses');
         if (!id) {
           id = h.data.id;
+          q('#k-hapus').style.display = '';
           history.replaceState(null, '', '#/kokurikuler/' + encodeURIComponent(id));
           Aplikasi.hashSaatIni = location.hash;
         }
@@ -405,7 +421,8 @@ async function editorKoku(root, param) {
   }
   q('#k-pratinjau').addEventListener('click', function () { const h = dokumen(); if (h) pratinjauDokumen('Pratinjau Program Kokurikuler', h); });
   q('#k-cetak').addEventListener('click', function () { const h = dokumen(); if (h) cetakHtml(h); });
-  if (q('#k-hapus')) q('#k-hapus').addEventListener('click', async function () {
+  q('#k-hapus').style.display = id ? '' : 'none';   // tombol .btn bisa mengabaikan atribut hidden
+  q('#k-hapus').addEventListener('click', async function () {
     if (!(await konfirmasi({ judul: 'Hapus program', pesan: 'Program kokurikuler ini akan dihapus permanen.', ya: 'Hapus', bahaya: true }))) return;
     try { await Api.ambil('kokurikulerHapus', { id: id }); dirty = false; location.hash = '#/kokurikuler'; } catch (err) { toast(err.message, 'galat'); }
   });
