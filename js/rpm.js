@@ -108,7 +108,7 @@ const FORM_RPM = [
     { id: 'tahun_pelajaran', label: 'Tahun pelajaran', placeholder: '2026/2027' },
     { id: 'jumlah_pertemuan', label: 'Jumlah pertemuan', tipe: 'select', pilihan: ['1', '2', '3', '4'] },
     { id: 'alokasi_waktu', label: 'Alokasi waktu per pertemuan', placeholder: 'Contoh: 3 JP (3 × 35 menit)', hint: 'Tulis dengan pola jumlah × menit agar pembagian waktu kegiatan terisi otomatis.' },
-    { id: 'materi', label: 'Bab/Materi', wajib: true, penuh: true, placeholder: 'Contoh: Bab 5 - Bangun Datar', hint: 'Bab ke berapa dan materi bab tersebut. Hanya untuk identitas RPM.' },
+    { id: 'materi', label: 'Bab/Materi', wajib: true, penuh: true, placeholder: 'Contoh: BAB 5 / Sudut', hint: 'Bab ke berapa dan materi bab tersebut. Hanya untuk identitas RPM.' },
     { id: 'topik', label: 'Topik', wajib: true, penuh: true, placeholder: 'Contoh: Luas persegi dan persegi panjang', hint: 'Sub materi yang dipelajari. Menjadi acuan judul, rincian materi, CP/TP, kegiatan, dan asesmen.' },
     { id: 'integrasi', label: 'Integrasi Materi', tipe: 'select', pilihan: PILIHAN_INTEGRASI, penuh: true, hint: 'Menjadi acuan rincian materi, TP, dan pengalaman belajar. Tidak dicetak sebagai isian tersendiri.' },
     { id: 'tanggal_dokumen', label: 'Tanggal dokumen', tipe: 'date', opsional: true, hint: 'Dipakai pada tanda tangan. Kosong = tanggal saat dicetak.' }
