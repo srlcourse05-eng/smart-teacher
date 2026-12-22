@@ -4,6 +4,7 @@ const Aplikasi = { pengaturan: {}, sistem: {}, dashboardAwal: null, rute: '', ha
 
 const MENU = [
   { kunci: 'dashboard', label: 'Dashboard', ikon: 'layout-dashboard' },
+  { kunci: 'pemetaan', label: 'Pemetaan Materi', ikon: 'map' },
   { kunci: 'rpm', label: 'Generator RPM', ikon: 'file-text' },
   { kunci: 'lkm', label: 'Generator LKM', ikon: 'clipboard-list' },
   { kunci: 'media', label: 'Generator Media', ikon: 'presentation' },
@@ -105,7 +106,7 @@ async function muatRute() {
 
 function buatMenu() {
   $('#nav').innerHTML = MENU.map(function (m, i) {
-    return (i === 7 ? '<div class="pemisah"></div>' : '') +
+    return (m.kunci === 'arsip' ? '<div class="pemisah"></div>' : '') +
       '<a href="#/' + m.kunci + '" data-menu="' + m.kunci + '">' + ikon(m.ikon) + '<span>' + esc(m.label) + '</span></a>';
   }).join('');
 }

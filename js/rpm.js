@@ -552,6 +552,49 @@ async function editorRpm(root, param) {
   ['topik', 'materi'].forEach(function (k) { $f(k).addEventListener('input', tampilSaran); });
   tampilSaran();
 
+  // ---------- Acuan dari Pemetaan Materi (boleh dipakai, boleh diisi sendiri) ----------
+  let topikPeta = String(d.topik_pertemuan || '').split('\n').filter(Boolean);
+  const kotakPeta = document.createElement('div');
+  kotakPeta.className = 'field penuh';
+  kotakPeta.id = 'w-peta';
+  root.querySelector('#w-materi').before(kotakPeta);
+  let semuaPeta = null, galatPeta = '';
+  const cocokPeta = function () { return semuaPeta ? saringPemetaan(semuaPeta, $f('mapel').value, $f('kelas').value) : []; };
+  function tampilPeta() {
+    const baris = cocokPeta();
+    const bab = baris.map(function (r) { return r.bab; }).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    kotakPeta.innerHTML = '<label for="peta-bab">Ambil dari Pemetaan Materi <span class="opsional">(opsional)</span></label>' + (bab.length
+      ? '<select class="pilih" id="peta-bab"><option value="">Isi sendiri, atau pilih BAB</option>' + bab.map(function (b) { return '<option>' + esc(b) + '</option>'; }).join('') + '</select><div id="peta-topik" style="display:flex;flex-direction:column;gap:4px;margin-top:6px"></div>'
+      : '<p class="hint">' + esc(galatPeta || (semuaPeta ? 'Belum ada pemetaan untuk mata pelajaran dan kelas ini. Isi Bab/Materi dan Topik sendiri, atau buat di menu Pemetaan Materi.' : 'Memuat pemetaan...')) + '</p>');
+  }
+  kotakPeta.addEventListener('change', function (e) {
+    e.stopPropagation();
+    const pilihBab = kotakPeta.querySelector('#peta-bab');
+    const daftar = cocokPeta().filter(function (r) { return r.bab === pilihBab.value; });
+    if (e.target === pilihBab) {
+      kotakPeta.querySelector('#peta-topik').innerHTML = daftar.length ? '<p class="hint">Centang 1 sampai ' + MAKS_PERTEMUAN + ' pertemuan untuk RPM ini.</p>' + daftar.map(function (r, i) {
+        return '<label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;cursor:pointer"><input type="checkbox" class="cek-peta" value="' + i + '"> <span>Pertemuan ' + esc(r.pertemuan) + ': ' + esc(r.topik) + '</span></label>';
+      }).join('') : '';
+      return;
+    }
+    const pilih = Array.prototype.map.call(kotakPeta.querySelectorAll('.cek-peta:checked'), function (c) { return daftar[c.value]; });
+    if (pilih.length > MAKS_PERTEMUAN) { e.target.checked = false; toast('Satu RPM maksimal ' + MAKS_PERTEMUAN + ' pertemuan.', 'galat'); return; }
+    if (!pilih.length) return;
+    topikPeta = pilih.map(function (r) { return r.topik; });
+    $f('materi').value = pilihBab.value;
+    $f('topik').value = topikPeta.filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ').slice(0, 400);
+    $f('jumlah_pertemuan').value = String(pilih.length);
+    aturPertemuan();
+    topikPeta.forEach(function (t, i) { setMateriPertemuan(i + 1, t); });
+    tampilSaran();
+    tandaiUbah();
+  });
+  $f('mapel').addEventListener('input', tampilPeta);
+  $f('kelas').addEventListener('change', tampilPeta);
+  $f('topik').addEventListener('input', function () { topikPeta = []; });
+  tampilPeta();
+  muatPemetaan().then(function (x) { semuaPeta = x; }, function (err) { galatPeta = 'Pemetaan belum bisa dimuat: ' + err.message; }).then(tampilPeta);
+
   async function simpan() {
     const o = ambilNilai();
     const g = validasi(o);
@@ -565,6 +608,7 @@ async function editorRpm(root, param) {
     if (!o.judul) { o.judul = ('RPM ' + o.mapel + ' Kelas ' + o.kelas + ' - ' + o.topik).slice(0, 200); $f('judul').value = o.judul; }
     if (!o.fase) { o.fase = FASE_DARI_KELAS[o.kelas] || ''; $f('fase').value = o.fase; }
     const isi = Object.assign({ versi: 2 }, o, turunanLamaRpm(o));
+    if (topikPeta.length) isi.topik_pertemuan = topikPeta.join('\n');
     isi.metode = gabungMetode(o);   // modul lain (LKM, jurnal) membaca metode lengkap
     if (o.dl_meaningful || o.dl_joyful || o.dl_mindful) isi.pendekatan = 'Pembelajaran mendalam (bermakna, menggembirakan, berkesadaran)';
     KOLOM_RPM.forEach(function (k) { delete isi[k]; });
@@ -645,7 +689,8 @@ async function editorRpm(root, param) {
     const m = {};
     KUNCI_AI_RPM.forEach(function (k) { m[k] = o[k]; });
     m.metode = gabungMetode(o);
-    m.materi = o.topik;   // Bab/Materi hanya identitas; pembelajaran mengacu pada topik
+    m.materi = topikPeta.length > 1 && topikPeta.length === jumlahPertemuan(o)
+      ? topikPeta.map(function (t, i) { return 'Pertemuan ' + (i + 1) + ': ' + t; }).join('; ') : o.topik;   // Bab/Materi hanya identitas; pembelajaran mengacu pada topik
     return m;
   }
   function wajibDasar(o) {
@@ -656,6 +701,13 @@ async function editorRpm(root, param) {
     return g;
   }
   function setNilai(k, v) { $f(k).value = v; }
+  // Mengisi atau memperbarui baris "Materi:" satu pertemuan tanpa menghapus kegiatan yang sudah ada.
+  function setMateriPertemuan(no, materi) {
+    const el = $f('pertemuan_' + no);
+    if (!el) return;
+    if (!/^==/m.test(el.value)) el.value = 'Materi: ' + materi;
+    else el.value = /^materi\s*:/i.test(el.value) ? el.value.replace(/^.*$/m, function () { return 'Materi: ' + materi; }) : 'Materi: ' + materi + '\n' + el.value;
+  }
   function jumlahPertemuan(o) { return Math.min(MAKS_PERTEMUAN, Number(o.jumlah_pertemuan) || 1); }
   function sudahAdaKegiatan(o) {
     for (let i = 1; i <= jumlahPertemuan(o); i++) if (/^==/m.test(o['pertemuan_' + i] || '')) return true;
@@ -687,12 +739,9 @@ async function editorRpm(root, param) {
         setNilai('metode_lain', u.metode_lain);
         root.querySelectorAll('.cek-metode').forEach(function (c) { c.checked = u.metode.split(', ').indexOf(c.value) >= 0; });
       }
-      (x.pembagian_pertemuan || []).forEach(function (materi, i) {
-        const el = $f('pertemuan_' + (i + 1));
-        if (!el) return;
-        if (!/^==/m.test(el.value)) el.value = 'Materi: ' + materi;
-        else el.value = /^materi\s*:/i.test(el.value) ? el.value.replace(/^.*$/m, function () { return 'Materi: ' + materi; }) : 'Materi: ' + materi + '\n' + el.value;
-      });
+      // Topik dari Pemetaan Materi tidak diganti oleh pembagian versi AI.
+      const bagi = topikPeta.length === jumlahPertemuan(o) ? topikPeta : (x.pembagian_pertemuan || []);
+      bagi.forEach(function (materi, i) { setMateriPertemuan(i + 1, materi); });
       selesaiAi('Usulan AI sudah masuk. Periksa dan edit sebelum menyimpan.');
     });
   });
