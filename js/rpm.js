@@ -52,6 +52,27 @@ function labelTahap(t) {
   return hasil;
 }
 
+// Metode disimpan sebagai satu teks "a, b, c". Di formulir dipisah: pilihan baku (dicentang) dan metode lain (diketik).
+function daftarMetode() {
+  const sudah = {}, hasil = [];
+  Array.prototype.join.call(arguments, ',').split(/[,;\n]+/).forEach(function (x) {
+    const t = x.trim(), k = t.toLowerCase();
+    if (!t || sudah[k]) return;
+    sudah[k] = true;
+    hasil.push(SARAN_METODE.filter(function (m) { return m.toLowerCase() === k; })[0] || t);
+  });
+  return hasil;
+}
+
+function pisahMetode(d) {
+  const semua = daftarMetode(d.metode || '', d.metode_lain || '');
+  d.metode = semua.filter(function (x) { return SARAN_METODE.indexOf(x) >= 0; }).join(', ');
+  d.metode_lain = semua.filter(function (x) { return SARAN_METODE.indexOf(x) < 0; }).join(', ');
+  return d;
+}
+
+function gabungMetode(o) { return daftarMetode(o.metode || '', o.metode_lain || '').join(', '); }
+
 const PILIHAN_INTEGRASI = ['7 KAIH', 'BSAN', 'ADIWIYATA', 'UKS', 'KEPANDUAN', 'BNN', 'Tidak Ada'];
 // Penanda di akhir baris, mis. "... (BSAN)": baris kegiatan yang berpenanda dicetak dengan blok abu-abu.
 const POLA_INTEGRASI = /\((7 KAIH|BSAN|ADIWIYATA|UKS|KEPANDUAN|BNN)\)\s*\.?$/i;
@@ -94,7 +115,8 @@ const FORM_RPM = [
   ] },
   { judul: 'Model dan Metode', ikon: 'users', ket: 'Pilihan Anda menjadi dasar AI menyusun sintaks kegiatan inti.', isi: [
     { id: 'model', label: 'Model pembelajaran', saran: SARAN_MODEL, penuh: true, hint: 'Boleh lebih dari satu, contoh: "Discovery Learning dan Project Based Learning". AI memilih satu per pertemuan.' },
-    { id: 'metode', label: 'Metode dan strategi', saran: SARAN_METODE, penuh: true },
+    { id: 'metode', label: 'Metode dan strategi', tipe: 'centang', pilihan: SARAN_METODE, penuh: true, hint: 'Boleh dicentang lebih dari satu.' },
+    { id: 'metode_lain', label: 'Metode lain', opsional: true, penuh: true, placeholder: 'Contoh: Bermain peran, Jigsaw', hint: 'Pisahkan dengan koma bila lebih dari satu.' },
     { id: 'karakteristik_murid', label: 'Catatan kondisi kelas', tipe: 'textarea', penuh: true, opsional: true, baris: 3, hint: 'Bila diisi, menjadi acuan utama saat AI menyusun identifikasi murid.' }
   ] },
   { judul: 'Dasar Pembelajaran', ikon: 'target', ket: 'Identifikasi murid, materi, dimensi profil lulusan, CP, lintas disiplin ilmu, dan TP. Dapat disusun AI lalu diperiksa.', ai: 'dasar', isi: [
@@ -384,7 +406,7 @@ function htmlDokumenRpm(d, s) {
     bagian('D. DESAIN PEMBELAJARAN', '<table class="b"><thead><tr><th style="width:24%">Komponen</th><th>Deskripsi</th></tr></thead><tbody>' +
       baris('Capaian Pembelajaran', v(d.cp)) + baris('Lintas Disiplin Ilmu', v(d.lintas_disiplin)) +
       baris('Tujuan Pembelajaran', tp.length ? '<ol>' + tp.map(function (x) { return '<li>' + miringIntegrasi(x) + '</li>'; }).join('') + '</ol>' : '-') +
-      baris('Model Pembelajaran', v(d.model)) + baris('Pendekatan Deep Learning', pendekatan) + baris('Metode & Strategi', v(d.metode)) +
+      baris('Model Pembelajaran', v(d.model)) + baris('Pendekatan Deep Learning', pendekatan) + baris('Metode & Strategi', v(gabungMetode(d))) +
       baris('Kemitraan Pembelajaran', kemitraan(d.kemitraan)) + baris('Lingkungan Belajar', kemitraan(d.rincian_ruang_belajar)) + baris('Pemanfaatan Digital', v(d.digital)) + '</tbody></table>') +
     bagian('E. PENGALAMAN PEMBELAJARAN', semuaPertemuan) +
     bagian('F. ASESMEN', '<p><b>1. Asesmen Diagnostik</b></p>' + teksKeHtml(d.asesmen_diagnostik) +
@@ -417,6 +439,7 @@ async function editorRpm(root, param) {
       d = Object.assign({}, isi);
       KOLOM_RPM.forEach(function (k) { d[k] = row[k]; });
       migrasiRpmLama(d);
+      pisahMetode(d);
     } catch (err) {
       root.innerHTML = '<div class="kartu">' + htmlGalat(err.message) + '<p style="text-align:center;padding-bottom:20px"><a class="btn btn-garis" href="#/rpm">Kembali ke daftar RPM</a></p></div>';
       return;
@@ -446,7 +469,7 @@ async function editorRpm(root, param) {
   const $f = function (k) { return root.querySelector('#f-' + k); };
   const ids = semuaIdRpm();
   root.querySelector('#form-rpm').addEventListener('change', function (e) {
-    ['mitra', 'lingkungan'].forEach(function (k) {
+    ['mitra', 'metode', 'lingkungan'].forEach(function (k) {
       if (!e.target.classList || !e.target.classList.contains('cek-' + k)) return;
       $f(k).value = Array.prototype.map.call(root.querySelectorAll('.cek-' + k + ':checked'), function (x) { return x.value; }).join(', ');
       if (k === 'lingkungan') $f('rincian_ruang_belajar').value = rincianLingkungan($f(k).value, $f('rincian_ruang_belajar').value);
@@ -542,6 +565,7 @@ async function editorRpm(root, param) {
     if (!o.judul) { o.judul = ('RPM ' + o.mapel + ' Kelas ' + o.kelas + ' - ' + o.topik).slice(0, 200); $f('judul').value = o.judul; }
     if (!o.fase) { o.fase = FASE_DARI_KELAS[o.kelas] || ''; $f('fase').value = o.fase; }
     const isi = Object.assign({ versi: 2 }, o, turunanLamaRpm(o));
+    isi.metode = gabungMetode(o);   // modul lain (LKM, jurnal) membaca metode lengkap
     if (o.dl_meaningful || o.dl_joyful || o.dl_mindful) isi.pendekatan = 'Pembelajaran mendalam (bermakna, menggembirakan, berkesadaran)';
     KOLOM_RPM.forEach(function (k) { delete isi[k]; });
     const json = JSON.stringify(isi);
@@ -620,6 +644,7 @@ async function editorRpm(root, param) {
   function masukanAi(o) {
     const m = {};
     KUNCI_AI_RPM.forEach(function (k) { m[k] = o[k]; });
+    m.metode = gabungMetode(o);
     m.materi = o.topik;   // Bab/Materi hanya identitas; pembelajaran mengacu pada topik
     return m;
   }
@@ -656,7 +681,12 @@ async function editorRpm(root, param) {
       ID_DASAR.forEach(function (k) { setNilai(k, k === 'materi_rinci' ? (x.materi_rinci || '') : (x[k] || '')); });
       if (x.cp_usulan && !o.cp) setNilai('cp', x.cp_usulan);
       if (x.model_usulan && !o.model) setNilai('model', x.model_usulan);
-      if (x.metode_usulan && !o.metode) setNilai('metode', x.metode_usulan);
+      if (x.metode_usulan && !gabungMetode(o)) {
+        const u = pisahMetode({ metode: x.metode_usulan });
+        setNilai('metode', u.metode);
+        setNilai('metode_lain', u.metode_lain);
+        root.querySelectorAll('.cek-metode').forEach(function (c) { c.checked = u.metode.split(', ').indexOf(c.value) >= 0; });
+      }
       (x.pembagian_pertemuan || []).forEach(function (materi, i) {
         const el = $f('pertemuan_' + (i + 1));
         if (!el) return;
