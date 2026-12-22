@@ -8,6 +8,50 @@ const KELAS_ROMAWI = { '1': 'I (Satu)', '2': 'II (Dua)', '3': 'III (Tiga)', '4':
 const KOLOM_RPM = ['judul', 'mapel', 'kelas', 'fase', 'semester', 'tahun_pelajaran', 'materi', 'alokasi_waktu', 'status'];
 const MAKS_PERTEMUAN = 4;
 
+// Pilihan lingkungan belajar beserta keterangan bawaannya (boleh diedit di formulir).
+const LINGKUNGAN_BELAJAR = {
+  'Ruang Fisik': 'Ruang kelas dengan pengaturan meja berkelompok untuk diskusi, serta halaman sekolah untuk kegiatan observasi langsung.',
+  'Ruang Virtual/Digital': 'Pemanfaatan Interactive Flat Panel (IFP) atau proyektor untuk menampilkan simulasi interaktif dan kuis pemantik.',
+  'Budaya Belajar': 'Iklim kelas yang aman, terbuka, dan kolaboratif, di mana siswa didorong untuk aktif bertanya, menghargai perbedaan pendapat, dan merefleksikan proses belajarnya secara mandiri.',
+  'Lainnya': 'Outdoor learning, apabila kegiatan belajar dilakukan di luar sekolah.'
+};
+
+// Satu baris "Nama: keterangan" per pilihan; keterangan yang sudah diedit guru dipertahankan.
+function rincianLingkungan(pilihan, lama) {
+  const baris = String(lama || '').split(/\r?\n/);
+  return String(pilihan || '').split(/\s*,\s*/).filter(function (n) { return LINGKUNGAN_BELAJAR[n]; }).map(function (n) {
+    return baris.filter(function (x) { return x.indexOf(n + ':') === 0; })[0] || n + ': ' + LINGKUNGAN_BELAJAR[n];
+  }).join('\n');
+}
+
+function isiLingkunganAwal(d) {
+  if (d.lingkungan !== undefined || d.rincian_ruang_belajar !== undefined) return d;
+  d.lingkungan = 'Ruang Fisik, Ruang Virtual/Digital, Budaya Belajar';
+  d.rincian_ruang_belajar = rincianLingkungan(d.lingkungan);
+  return d;
+}
+
+// Penanda integrasi dicetak miring.
+function miringIntegrasi(t) { return esc(t).replace(/\((7 KAIH|BSAN|ADIWIYATA|UKS|KEPANDUAN|BNN)\)/gi, '<i>$&</i>'); }
+
+// Label (Memahami)/(Mengaplikasikan)/(Merefleksikan) cukup sekali per tahapan. Di Kegiatan Awal tidak ditaruh pada langkah nomor 1.
+function labelTahap(t) {
+  const langkah = t.baris.filter(function (b) { return b.fase === undefined; });
+  const awal = /awal|pendahuluan/i.test(t.nama);
+  const sudah = {}, hasil = [];
+  langkah.forEach(function (b) {
+    if (!b.tag || sudah[b.tag]) return;
+    sudah[b.tag] = true;
+    let i = langkah.indexOf(b);
+    if (awal && langkah.length > 1) {
+      const lain = langkah.findIndex(function (x, n) { return n > 0 && x.tag === b.tag; });
+      i = lain > 0 ? lain : 1;
+    }
+    hasil.push({ baris: langkah[i], tag: b.tag });
+  });
+  return hasil;
+}
+
 const PILIHAN_INTEGRASI = ['7 KAIH', 'BSAN', 'ADIWIYATA', 'UKS', 'KEPANDUAN', 'BNN', 'Tidak Ada'];
 // Penanda di akhir baris, mis. "... (BSAN)": baris kegiatan yang berpenanda dicetak dengan blok abu-abu.
 const POLA_INTEGRASI = /\((7 KAIH|BSAN|ADIWIYATA|UKS|KEPANDUAN|BNN)\)\s*\.?$/i;
@@ -29,6 +73,7 @@ function saranIntegrasi(topik, materi) {
 }
 
 const KET_PERTEMUAN = 'Format: baris "Materi: ...", lalu "== Kegiatan Awal | 15 menit", "== Kegiatan Inti | 75 menit", "== Penutup | 15 menit". ' +
+  'Di Kegiatan Awal, pertanyaan pemantik ditulis sebelum tujuan. Di Penutup, awali langkah dengan "Refleksi:", "Evaluasi:", dan "Tindak Lanjut:". ' +
   'Baris "-- Fase 1: ..." adalah sintaks model. Tiap baris lain satu langkah, boleh diawali (Memahami), (Mengaplikasikan), atau (Merefleksikan).';
 
 // Definisi formulir: bagian -> isian. Hanya data; tampilan dirakit oleh htmlFormRpm().
@@ -68,6 +113,8 @@ const FORM_RPM = [
     { id: 'mitra_lain', label: 'Mitra lain', opsional: true, penuh: true, placeholder: 'Contoh: Kepala Perpustakaan, Tokoh Masyarakat', hint: 'Pisahkan dengan koma bila lebih dari satu.' },
     { id: 'kemitraan', label: 'Kemitraan pembelajaran: deskripsi', tipe: 'textarea', penuh: true, baris: 4, hint: 'Satu mitra per baris dengan pola: Nama mitra: peran. Disusun AI sesuai mitra di atas, boleh Anda edit.',
       aksiAi: { id: 'ai-kemitraan', label: 'Susun deskripsi kemitraan dengan AI' } },
+    { id: 'lingkungan', label: 'Lingkungan belajar', tipe: 'centang', pilihan: Object.keys(LINGKUNGAN_BELAJAR), penuh: true, hint: 'Centang yang dipakai. "Lainnya" untuk belajar di luar sekolah.' },
+    { id: 'rincian_ruang_belajar', label: 'Keterangan lingkungan belajar', tipe: 'textarea', penuh: true, baris: 5, hint: 'Terisi otomatis dari pilihan di atas, boleh Anda edit. Satu baris per pilihan.' },
     { id: 'digital', label: 'Pemanfaatan digital', tipe: 'textarea', penuh: true, baris: 2 }
   ] },
   { judul: 'Pengalaman Pembelajaran', ikon: 'layout-list', ket: 'Kegiatan awal, inti (mengikuti sintaks model), dan penutup, dengan tahapan Memahami, Mengaplikasikan, Merefleksikan. ' + KET_PERTEMUAN, ai: 'pengalaman', isi: [
@@ -95,7 +142,7 @@ const AI_BAR = {
 };
 const ID_DASAR = ['identifikasi_pengetahuan', 'identifikasi_minat', 'identifikasi_kebutuhan', 'materi_rinci', 'dimensi_tabel', 'lintas_disiplin', 'tp', 'dl_meaningful', 'dl_joyful', 'dl_mindful', 'kemitraan', 'digital'];
 const ID_ASESMEN = ['asesmen_diagnostik', 'asesmen_formatif', 'rubrik_formatif', 'asesmen_sumatif', 'pengayaan', 'remedial', 'refleksi_murid', 'refleksi_guru'];
-const KUNCI_AI_RPM = ['integrasi', 'mapel', 'kelas', 'fase', 'semester', 'tahun_pelajaran', 'materi', 'alokasi_waktu', 'jumlah_pertemuan', 'karakteristik_murid', 'model', 'metode', 'cp', 'tp',
+const KUNCI_AI_RPM = ['integrasi', 'lingkungan', 'mapel', 'kelas', 'fase', 'semester', 'tahun_pelajaran', 'materi', 'alokasi_waktu', 'jumlah_pertemuan', 'karakteristik_murid', 'model', 'metode', 'cp', 'tp',
   'identifikasi_pengetahuan', 'identifikasi_minat', 'identifikasi_kebutuhan', 'materi_rinci', 'lintas_disiplin', 'digital', 'dl_meaningful', 'dl_joyful', 'dl_mindful', 'mitra', 'mitra_lain'];
 
 // Dokumen RPM lama (sebelum susunan baru) tetap bisa dibuka: isi lama dipindahkan ke bagian yang sepadan.
@@ -110,7 +157,7 @@ function migrasiRpmLama(d) {
   if (!d.asesmen_formatif && d.asesmen_proses) d.asesmen_formatif = d.asesmen_proses;
   if (!d.asesmen_sumatif && d.asesmen_akhir) d.asesmen_sumatif = d.asesmen_akhir;
   if (!d.dimensi_tabel && Array.isArray(d.dimensi) && d.dimensi.length) d.dimensi_tabel = d.dimensi.map(function (x) { return x + ' |  | '; }).join('\n');
-  return d;
+  return isiLingkunganAwal(d);
 }
 
 function semuaIdRpm() {
@@ -285,9 +332,9 @@ function htmlDokumenRpm(d, s) {
     const p = parsePertemuanRpm(d['pertemuan_' + no]);
     if (no > 1 && !p.tahap.length && !p.materi) return '';
     let n = 0;
-    const tagSudah = {};   // label Memahami/Mengaplikasikan/Merefleksikan cukup sekali sebagai perwakilan
     // Tiap langkah menjadi satu baris tabel yang tidak terbelah antar halaman; nama tahap dan waktu hanya ditulis pada baris pertama tahap itu.
     const rows = p.tahap.map(function (t) {
+      const perwakilan = labelTahap(t);
       if (!t.baris.length) return '<tr class="awal-tahap"><td class="c">' + esc(t.nama) + '</td><td>' + kosong + '</td><td class="c">' + esc(t.menit) + '</td></tr>';
       // Judul fase disatukan dengan langkah sesudahnya agar tidak tertinggal di dasar halaman.
       let judulFase = '';
@@ -303,9 +350,9 @@ function htmlDokumenRpm(d, s) {
         if (b.fase !== undefined) isi = '<p class="fase"><b>' + esc(b.fase) + '</b></p>';
         else {
           n++;
-          const label = b.tag && !tagSudah[b.tag] ? '<b>(' + esc(b.tag) + ')</b> ' : '';
-          if (b.tag) tagSudah[b.tag] = true;
-          isi = '<p class="lg' + (POLA_INTEGRASI.test(b.k) ? ' integrasi' : '') + '">' + n + '.&nbsp;&nbsp;' + label + esc(b.k) + '</p>';
+          const label = perwakilan.filter(function (x) { return x.baris === b; }).map(function (x) { return '<b>(' + esc(x.tag) + ')</b> '; }).join('');
+          const teks = miringIntegrasi(b.k).replace(/^(Refleksi|Evaluasi|Tindak Lanjut)\s*:/i, '<b>$&</b>');
+          isi = '<p class="lg' + (POLA_INTEGRASI.test(b.k) ? ' integrasi' : '') + '">' + n + '.&nbsp;&nbsp;' + label + teks + '</p>';
         }
         isi = g.judul + isi;
         return '<tr' + (i === 0 ? ' class="awal-tahap"' : '') + '><td class="c">' + (i === 0 ? esc(t.nama) : '') + '</td><td>' + isi + '</td><td class="c">' + (i === 0 ? esc(t.menit) : '') + '</td></tr>';
@@ -325,7 +372,7 @@ function htmlDokumenRpm(d, s) {
   };
 
   const identitas = '<table class="kv">' + kv('Nama Penyusun', s.nama_guru) + kv('Satuan Pendidikan', s.nama_sekolah) + kv('Mata Pelajaran', d.mapel) +
-    kv('Kelas/Fase', d.kelas ? (KELAS_ROMAWI[d.kelas] || d.kelas) + (fase ? ' / ' + fase : '') : '') + kv('Bab/Materi', d.materi) + kv('Alokasi Waktu', d.alokasi_waktu) + '</table>';
+    kv('Kelas/Fase', d.kelas ? (KELAS_ROMAWI[d.kelas] || d.kelas) + (fase ? ' / ' + fase : '') : '') + kv('Bab/Materi', d.materi) + kv('Topik Pembelajaran', d.topik) + kv('Alokasi Waktu', d.alokasi_waktu) + '</table>';
 
   const body = '<h1>RENCANA PEMBELAJARAN MENDALAM (RPM)</h1>' + identitas +
     bagian('A. IDENTIFIKASI MURID', '<table class="b"><thead><tr><th style="width:24%">Kategori</th><th>Deskripsi</th></tr></thead><tbody>' +
@@ -336,9 +383,9 @@ function htmlDokumenRpm(d, s) {
     bagian('C. DIMENSI PROFIL LULUSAN', tabel3(d.dimensi_tabel)) +
     bagian('D. DESAIN PEMBELAJARAN', '<table class="b"><thead><tr><th style="width:24%">Komponen</th><th>Deskripsi</th></tr></thead><tbody>' +
       baris('Capaian Pembelajaran', v(d.cp)) + baris('Lintas Disiplin Ilmu', v(d.lintas_disiplin)) +
-      baris('Tujuan Pembelajaran', tp.length ? '<ol>' + tp.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' : '-') +
+      baris('Tujuan Pembelajaran', tp.length ? '<ol>' + tp.map(function (x) { return '<li>' + miringIntegrasi(x) + '</li>'; }).join('') + '</ol>' : '-') +
       baris('Model Pembelajaran', v(d.model)) + baris('Pendekatan Deep Learning', pendekatan) + baris('Metode & Strategi', v(d.metode)) +
-      baris('Kemitraan Pembelajaran', kemitraan(d.kemitraan)) + baris('Pemanfaatan Digital', v(d.digital)) + '</tbody></table>') +
+      baris('Kemitraan Pembelajaran', kemitraan(d.kemitraan)) + baris('Lingkungan Belajar', kemitraan(d.rincian_ruang_belajar)) + baris('Pemanfaatan Digital', v(d.digital)) + '</tbody></table>') +
     bagian('E. PENGALAMAN PEMBELAJARAN', semuaPertemuan) +
     bagian('F. ASESMEN', '<p><b>1. Asesmen Diagnostik</b></p>' + teksKeHtml(d.asesmen_diagnostik) +
       '<p><b>2. Asesmen Formatif</b></p>' + teksKeHtml(d.asesmen_formatif) + rubrik(d.rubrik_formatif) +
@@ -376,6 +423,7 @@ async function editorRpm(root, param) {
     }
   } else {
     d = { semester: s.semester || '', tahun_pelajaran: s.tahun_pelajaran || '', status: 'Draft', tanggal_dokumen: '', jumlah_pertemuan: '1' };
+    isiLingkunganAwal(d);
   }
 
   root.innerHTML =
@@ -398,8 +446,11 @@ async function editorRpm(root, param) {
   const $f = function (k) { return root.querySelector('#f-' + k); };
   const ids = semuaIdRpm();
   root.querySelector('#form-rpm').addEventListener('change', function (e) {
-    if (!e.target.classList || !e.target.classList.contains('cek-mitra')) return;
-    $f('mitra').value = Array.prototype.map.call(root.querySelectorAll('.cek-mitra:checked'), function (x) { return x.value; }).join(', ');
+    ['mitra', 'lingkungan'].forEach(function (k) {
+      if (!e.target.classList || !e.target.classList.contains('cek-' + k)) return;
+      $f(k).value = Array.prototype.map.call(root.querySelectorAll('.cek-' + k + ':checked'), function (x) { return x.value; }).join(', ');
+      if (k === 'lingkungan') $f('rincian_ruang_belajar').value = rincianLingkungan($f(k).value, $f('rincian_ruang_belajar').value);
+    });
   });
 
   function ambilNilai() {
