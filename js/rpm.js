@@ -8,6 +8,26 @@ const KELAS_ROMAWI = { '1': 'I (Satu)', '2': 'II (Dua)', '3': 'III (Tiga)', '4':
 const KOLOM_RPM = ['judul', 'mapel', 'kelas', 'fase', 'semester', 'tahun_pelajaran', 'materi', 'alokasi_waktu', 'status'];
 const MAKS_PERTEMUAN = 4;
 
+const PILIHAN_INTEGRASI = ['7 KAIH', 'BSAN', 'ADIWIYATA', 'UKS', 'KEPANDUAN', 'BNN', 'Tidak Ada'];
+// Penanda di akhir baris, mis. "... (BSAN)": baris kegiatan yang berpenanda dicetak dengan blok abu-abu.
+const POLA_INTEGRASI = /\((7 KAIH|BSAN|ADIWIYATA|UKS|KEPANDUAN|BNN)\)\s*\.?$/i;
+// Kata kunci untuk saran integrasi, diambil dari contoh pada masing-masing panduan.
+const KATA_INTEGRASI = [
+  ['BNN', /narkoba|narkotika|napza|rokok|obat|zat (adiktif|berbahaya)|miras|minuman keras|jajan|menolak ajakan|hoaks/i],
+  ['ADIWIYATA', /lingkungan|sampah|daur ulang|tanaman|tumbuhan|pohon|taman|kebun|energi|listrik|\bair\b|polusi|pencemaran|ekosistem|hewan|makhluk hidup|\balam\b|cuaca|iklim|tanah|pelestarian/i],
+  ['UKS', /sehat|kesehatan|penyakit|gizi|makanan|pencernaan|pernapasan|organ|tubuh|gigi|kebersihan|olahraga|kebugaran|p3k|berat badan|tinggi badan/i],
+  ['BSAN', /teman|toleransi|menghargai|perundungan|bullying|keberagaman|beragam|agama|musyawarah|aturan|kesepakatan|hak |privasi|digital|internet|aman|perasaan|emosi|kerukunan|rukun/i],
+  ['KEPANDUAN', /pramuka|kepanduan|denah|peta|arah|mata angin|skala|jarak|luas|keliling|pengukuran|mengukur|simpul|sandi|pola|regu|bencana|gempa|pahlawan|kebangsaan|cinta tanah air|dasa ?darma/i],
+  ['7 KAIH', /kebiasaan|disiplin|bangun pagi|tidur|ibadah|doa|syukur|gotong royong|karakter|santun|jam|waktu|jadwal|membaca|literasi/i]
+];
+
+function saranIntegrasi(topik, materi) {
+  const teks = String(topik || '') + ' ';
+  let hasil = KATA_INTEGRASI.filter(function (x) { return x[1].test(teks); });
+  if (!hasil.length) hasil = KATA_INTEGRASI.filter(function (x) { return x[1].test(String(materi || '') + ' '); });
+  return hasil.slice(0, 3).map(function (x) { return x[0]; });
+}
+
 const KET_PERTEMUAN = 'Format: baris "Materi: ...", lalu "== Kegiatan Awal | 15 menit", "== Kegiatan Inti | 75 menit", "== Penutup | 15 menit". ' +
   'Baris "-- Fase 1: ..." adalah sintaks model. Tiap baris lain satu langkah, boleh diawali (Memahami), (Mengaplikasikan), atau (Merefleksikan).';
 
@@ -24,6 +44,7 @@ const FORM_RPM = [
     { id: 'alokasi_waktu', label: 'Alokasi waktu per pertemuan', placeholder: 'Contoh: 3 JP (3 × 35 menit)', hint: 'Tulis dengan pola jumlah × menit agar pembagian waktu kegiatan terisi otomatis.' },
     { id: 'materi', label: 'Bab/Materi', wajib: true, penuh: true, placeholder: 'Contoh: Bab 5 - Bangun Datar', hint: 'Bab ke berapa dan materi bab tersebut. Hanya untuk identitas RPM.' },
     { id: 'topik', label: 'Topik', wajib: true, penuh: true, placeholder: 'Contoh: Luas persegi dan persegi panjang', hint: 'Sub materi yang dipelajari. Menjadi acuan judul, rincian materi, CP/TP, kegiatan, dan asesmen.' },
+    { id: 'integrasi', label: 'Integrasi Materi', tipe: 'select', pilihan: PILIHAN_INTEGRASI, penuh: true, hint: 'Menjadi acuan rincian materi, TP, dan pengalaman belajar. Tidak dicetak sebagai isian tersendiri.' },
     { id: 'tanggal_dokumen', label: 'Tanggal dokumen', tipe: 'date', opsional: true, hint: 'Dipakai pada tanda tangan. Kosong = tanggal saat dicetak.' }
   ] },
   { judul: 'Model dan Metode', ikon: 'users', ket: 'Pilihan Anda menjadi dasar AI menyusun sintaks kegiatan inti.', isi: [
@@ -74,7 +95,7 @@ const AI_BAR = {
 };
 const ID_DASAR = ['identifikasi_pengetahuan', 'identifikasi_minat', 'identifikasi_kebutuhan', 'materi_rinci', 'dimensi_tabel', 'lintas_disiplin', 'tp', 'dl_meaningful', 'dl_joyful', 'dl_mindful', 'kemitraan', 'digital'];
 const ID_ASESMEN = ['asesmen_diagnostik', 'asesmen_formatif', 'rubrik_formatif', 'asesmen_sumatif', 'pengayaan', 'remedial', 'refleksi_murid', 'refleksi_guru'];
-const KUNCI_AI_RPM = ['mapel', 'kelas', 'fase', 'semester', 'tahun_pelajaran', 'materi', 'alokasi_waktu', 'jumlah_pertemuan', 'karakteristik_murid', 'model', 'metode', 'cp', 'tp',
+const KUNCI_AI_RPM = ['integrasi', 'mapel', 'kelas', 'fase', 'semester', 'tahun_pelajaran', 'materi', 'alokasi_waktu', 'jumlah_pertemuan', 'karakteristik_murid', 'model', 'metode', 'cp', 'tp',
   'identifikasi_pengetahuan', 'identifikasi_minat', 'identifikasi_kebutuhan', 'materi_rinci', 'lintas_disiplin', 'digital', 'dl_meaningful', 'dl_joyful', 'dl_mindful', 'mitra', 'mitra_lain'];
 
 // Dokumen RPM lama (sebelum susunan baru) tetap bisa dibuka: isi lama dipindahkan ke bagian yang sepadan.
@@ -165,12 +186,13 @@ const CSS_DOKUMEN = '@page{size:A4;margin:16mm 15mm}*{box-sizing:border-box}body
   'hr.kop{border:0;border-top:3px double #000;margin:8px 0}table.ttd td{border:0;width:50%;text-align:center;vertical-align:top;padding-top:14px}.ruang{height:62px}';
 
 const CSS_RPM = '@page{size:A4;margin:15mm 12mm 12mm 15mm}*{box-sizing:border-box}body{font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.3;color:#000;background:#fff;margin:0 auto;max-width:210mm;padding:8mm}' +
+  '.integrasi{background:#e5e7eb;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
   '@media print{body{padding:0}}h1{font-size:12pt;text-align:center;margin:0 0 10px;font-weight:bold}h2{font-size:12pt;margin:14px 0 6px;font-weight:bold;page-break-after:avoid}h3{font-size:12pt;margin:10px 0 4px;font-weight:bold;page-break-after:avoid;break-after:avoid}p.materi{page-break-after:avoid;break-after:avoid}' +
   'p{margin:0 0 4px}ul,ol{margin:2px 0 6px;padding-left:22px}li{margin-bottom:2px}.kosong{color:#555}table{border-collapse:collapse;width:100%}' +
   'table.b{width:calc(100% - 2px);border-collapse:separate;border-spacing:0;margin-bottom:6px}table.b td,table.b th{border:0;border-right:1px solid #000;border-bottom:1px solid #000;padding:4px 6px;vertical-align:top;text-align:left}table.b td:first-child,table.b th:first-child{border-left:1px solid #000}table.b thead th{border-top:1px solid #000}table.b th{text-align:center;font-weight:bold}table.b td.c{text-align:center}' +
   'table.b tr{page-break-inside:avoid;break-inside:avoid}table.b thead{display:table-header-group}p{orphans:2;widows:2}' +
   'table.kv td{border:0;padding:1px 4px 1px 0;vertical-align:top}table.kv td.l{width:26%}table.kv td.t{width:3%}table.kv{margin-bottom:6px}' +
-  '.akhir{page-break-inside:avoid;break-inside:avoid}.fase{break-after:avoid}.lg{margin:0 0 3px 22px;text-indent:-22px}.fase{margin:6px 0 3px}table.ttd{margin-top:18px;page-break-inside:avoid}table.ttd td{border:0;width:50%;text-align:center;vertical-align:top;padding-top:6px}.ruang{height:62px}';
+  '.akhir{page-break-inside:avoid;break-inside:avoid}.fase{break-after:avoid}.lg{margin:0 0 3px;padding:1px 4px 1px 22px;text-indent:-22px}.fase{margin:6px 0 3px}table.ttd{margin-top:18px;page-break-inside:avoid}table.ttd td{border:0;width:50%;text-align:center;vertical-align:top;padding-top:6px}.ruang{height:62px}';
 
 // Pecah teks satu pertemuan menjadi materi dan tahapan. Format: "Materi: ...", "== Tahap | waktu", "-- Fase ...", dan satu langkah per baris.
 function parsePertemuanRpm(teks) {
@@ -259,6 +281,7 @@ function htmlDokumenRpm(d, s) {
     const p = parsePertemuanRpm(d['pertemuan_' + no]);
     if (no > 1 && !p.tahap.length && !p.materi) return '';
     let n = 0;
+    const tagSudah = {};   // label Memahami/Mengaplikasikan/Merefleksikan cukup sekali sebagai perwakilan
     // Tiap langkah menjadi satu baris tabel yang tidak terbelah antar halaman; nama tahap dan waktu hanya ditulis pada baris pertama tahap itu.
     const rows = p.tahap.map(function (t) {
       if (!t.baris.length) return '<tr><td><b>' + esc(t.nama) + '</b></td><td>' + kosong + '</td><td class="c">' + esc(t.menit) + '</td></tr>';
@@ -274,7 +297,12 @@ function htmlDokumenRpm(d, s) {
         const b = g.b;
         let isi;
         if (b.fase !== undefined) isi = '<p class="fase"><b>' + esc(b.fase) + '</b></p>';
-        else { n++; isi = '<p class="lg">' + n + '.&nbsp;&nbsp;' + (b.tag ? '<b>(' + esc(b.tag) + ')</b> ' : '') + esc(b.k) + '</p>'; }
+        else {
+          n++;
+          const label = b.tag && !tagSudah[b.tag] ? '<b>(' + esc(b.tag) + ')</b> ' : '';
+          if (b.tag) tagSudah[b.tag] = true;
+          isi = '<p class="lg' + (POLA_INTEGRASI.test(b.k) ? ' integrasi' : '') + '">' + n + '.&nbsp;&nbsp;' + label + esc(b.k) + '</p>';
+        }
         isi = g.judul + isi;
         return '<tr><td>' + (i === 0 ? '<b>' + esc(t.nama) + '</b>' : '') + '</td><td>' + isi + '</td><td class="c">' + (i === 0 ? esc(t.menit) : '') + '</td></tr>';
       }).join('');
@@ -425,6 +453,26 @@ async function editorRpm(root, param) {
   $f('jumlah_pertemuan').addEventListener('change', aturPertemuan);
   if (!$f('jumlah_pertemuan').value) $f('jumlah_pertemuan').value = '1';
   aturPertemuan();
+
+  const kotakSaran = document.createElement('div');
+  kotakSaran.id = 'saran-integrasi';
+  kotakSaran.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px';
+  root.querySelector('#w-integrasi').appendChild(kotakSaran);
+  function tampilSaran() {
+    const topik = $f('topik').value.trim();
+    const saran = topik ? saranIntegrasi(topik, $f('materi').value) : [];
+    kotakSaran.innerHTML = !topik ? '' : saran.length
+      ? '<span class="hint">Saran untuk topik ini:</span>' + saran.map(function (x) { return '<button type="button" class="btn btn-garis btn-kecil" data-integrasi="' + x + '">' + x + '</button>'; }).join('')
+      : '<span class="hint">Belum ada saran yang cocok untuk topik ini. Pilih sendiri atau "Tidak Ada".</span>';
+  }
+  kotakSaran.addEventListener('click', function (e) {
+    const t = e.target.closest('[data-integrasi]');
+    if (!t) return;
+    $f('integrasi').value = t.getAttribute('data-integrasi');
+    tandaiUbah();
+  });
+  ['topik', 'materi'].forEach(function (k) { $f(k).addEventListener('input', tampilSaran); });
+  tampilSaran();
 
   async function simpan() {
     const o = ambilNilai();
