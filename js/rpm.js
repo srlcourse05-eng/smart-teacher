@@ -412,8 +412,8 @@ function htmlDokumenRpm(d, s) {
     bagian('F. ASESMEN', '<p><b>1. Asesmen Diagnostik</b></p>' + teksKeHtml(d.asesmen_diagnostik) +
       '<p><b>2. Asesmen Formatif</b></p>' + teksKeHtml(d.asesmen_formatif) + rubrik(d.rubrik_formatif) +
       '<p><b>3. Asesmen Sumatif</b></p>' + teksKeHtml(d.asesmen_sumatif)) +
-    bagian('G. PENGAYAAN DAN REMEDIAL', '<p><b>Pengayaan</b></p><p>Peserta didik yang telah mencapai ketuntasan diberikan kegiatan berikut.</p>' + ol(d.pengayaan) +
-      '<p><b>Remedial</b></p><p>Peserta didik yang belum mencapai ketuntasan memperoleh bimbingan melalui kegiatan berikut.</p>' + ol(d.remedial)) +
+    '<div class="akhir">' + bagian('G. PENGAYAAN DAN REMEDIAL', '<p><b>Pengayaan</b></p><p>Peserta didik yang telah mencapai ketuntasan diberikan kegiatan berikut.</p>' + ol(d.pengayaan) +
+      '<p><b>Remedial</b></p><p>Peserta didik yang belum mencapai ketuntasan memperoleh bimbingan melalui kegiatan berikut.</p>' + ol(d.remedial)) + '</div>' +
     '<div class="akhir">' + bagian('H. REFLEKSI', '<p><b>Refleksi Peserta Didik</b></p>' + ol(d.refleksi_murid) + '<p><b>Refleksi Guru</b></p>' + ol(d.refleksi_guru)) +
     '<table class="ttd"><tr><td>Mengetahui,<br>Kepala ' + esc(s.nama_sekolah || '') + '<div class="ruang"></div>' + nama(s.kepala_sekolah) + '<br>' + nip(s.nip_kepala) + '</td>' +
     '<td>' + esc(s.kota_dokumen ? s.kota_dokumen + ', ' : '') + esc(tgl) + '<br>Guru ' + (d.kelas ? 'Kelas ' + esc(String(KELAS_ROMAWI[d.kelas] || d.kelas).split(' ')[0]) : 'Mata Pelajaran') +
