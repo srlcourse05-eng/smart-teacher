@@ -255,10 +255,12 @@ const CSS_DOKUMEN = '@page{size:A4;margin:16mm 15mm}*{box-sizing:border-box}body
   'hr.kop{border:0;border-top:3px double #000;margin:8px 0}table.ttd td{border:0;width:50%;text-align:center;vertical-align:top;padding-top:14px}.ruang{height:62px}';
 
 const CSS_RPM = '@page{size:A4;margin:15mm 12mm 12mm 15mm}*{box-sizing:border-box}body{font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.3;color:#000;background:#fff;margin:0 auto;max-width:210mm;padding:8mm}' +
-  // Tabel pengalaman belajar: kepala abu-abu, garis titik-titik antar kegiatan, garis utuh antar tahapan. Baris kaki menutup tabel di tiap halaman.
+  // Tabel pengalaman belajar. Sel hanya punya garis tegak; garis mendatar digambar oleh isi sel (.g),
+  // karena gabungan garis titik-titik dan garis utuh pada satu sel membuat garis tegak hilang di sebagian Chrome.
   'table.b.keg th{background:#d1d1d1;vertical-align:middle;border-top:1px solid #000;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-  'table.b.keg tbody td{border-bottom:0;border-top:1px dotted #000;padding-top:2px;padding-bottom:2px}table.b.keg tbody tr.awal-tahap td{border-top:1px solid #000}table.b.keg tbody tr:first-child td{border-top:0}' +
+  'table.b.keg tbody td{padding:0;border-bottom:0}.g{border-top:1px dotted #000;padding:2px 6px;min-height:1.3em}.g.utuh{border-top-style:solid}.keg tbody tr:first-child .g{border-top:0}' +
   'table.b.keg tfoot{display:table-footer-group}table.b.keg tfoot td{height:0;padding:0;line-height:0;font-size:0;border:0;border-top:1px solid #000}' +
+  'hr.batas{border:0;border-top:2px solid #000;margin:8px 0 10px}.judul{break-after:avoid;page-break-after:avoid}li{break-inside:avoid}' +
   '.integrasi{background:#e5e7eb;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
   '@media print{body{padding:0}}h1{font-size:12pt;text-align:center;margin:0 0 10px;font-weight:bold}h2{font-size:12pt;margin:14px 0 6px;font-weight:bold;page-break-after:avoid}h3{font-size:12pt;margin:10px 0 4px;font-weight:bold;page-break-after:avoid;break-after:avoid}p.materi{page-break-after:avoid;break-after:avoid}' +
   'p{margin:0 0 4px}ul,ol{margin:2px 0 6px;padding-left:22px}li{margin-bottom:2px}.kosong{color:#555}table{border-collapse:collapse;width:100%}' +
@@ -357,7 +359,8 @@ function htmlDokumenRpm(d, s) {
     // Tiap langkah menjadi satu baris tabel yang tidak terbelah antar halaman; nama tahap dan waktu hanya ditulis pada baris pertama tahap itu.
     const rows = p.tahap.map(function (t) {
       const perwakilan = labelTahap(t);
-      if (!t.baris.length) return '<tr class="awal-tahap"><td class="c">' + esc(t.nama) + '</td><td>' + kosong + '</td><td class="c">' + esc(t.menit) + '</td></tr>';
+      const sel = function (isi, awal, tengah) { return '<td' + (tengah ? ' class="c"' : '') + '><div class="g' + (awal ? ' utuh' : '') + '">' + isi + '</div></td>'; };
+      if (!t.baris.length) return '<tr>' + sel(esc(t.nama), true, true) + sel(kosong, true) + sel(esc(t.menit), true, true) + '</tr>';
       // Judul fase disatukan dengan langkah sesudahnya agar tidak tertinggal di dasar halaman.
       let judulFase = '';
       const gabung = [];
@@ -377,10 +380,10 @@ function htmlDokumenRpm(d, s) {
           isi = '<p class="lg' + (POLA_INTEGRASI.test(b.k) ? ' integrasi' : '') + '">' + n + '.&nbsp;&nbsp;' + label + teks + '</p>';
         }
         isi = g.judul + isi;
-        return '<tr' + (i === 0 ? ' class="awal-tahap"' : '') + '><td class="c">' + (i === 0 ? esc(t.nama) : '') + '</td><td>' + isi + '</td><td class="c">' + (i === 0 ? esc(t.menit) : '') + '</td></tr>';
+        return '<tr>' + sel(i === 0 ? esc(t.nama) : '', i === 0, true) + sel(isi, i === 0) + sel(i === 0 ? esc(t.menit) : '', i === 0, true) + '</tr>';
       }).join('');
     }).join('');
-    return '<h3>Pertemuan ' + no + (jp ? ' (' + esc(jp) + ' JP)' : '') + '</h3>' + (p.materi ? '<p class="materi"><b>Materi: ' + esc(p.materi) + '</b></p>' : '') +
+    return '<h3>Pertemuan ' + no + (jp ? ' (' + esc(jp) + ' JP)' : '') + '</h3>' + (p.materi ? '<p class="materi"><b>Materi: ' + esc(p.materi.replace(/^pertemuan\s*\d+\s*:\s*/i, '')) + '</b></p>' : '') +
       '<table class="b keg"><thead><tr><th style="width:18.8%">Tahapan</th><th>Aktivitas Belajar</th><th style="width:13.6%">Alokasi Waktu</th></tr></thead><tbody>' + (rows || '<tr><td colspan="3">-</td></tr>') + '</tbody><tfoot><tr><td></td><td></td><td></td></tr></tfoot></table>';
   };
   let semuaPertemuan = '';
@@ -393,10 +396,13 @@ function htmlDokumenRpm(d, s) {
     return '<b><u>' + esc(t ? (k > 0 ? t.slice(0, k).toUpperCase() + t.slice(k) : t.toUpperCase()) : '..............................') + '</u></b>';
   };
 
+  const refGuru = barisDari(d.refleksi_guru);
+  const butir = function (x) { return '<li>' + esc(x) + '</li>'; };
+
   const identitas = '<table class="kv">' + kv('Nama Penyusun', s.nama_guru) + kv('Satuan Pendidikan', s.nama_sekolah) + kv('Mata Pelajaran', d.mapel) +
     kv('Kelas/Fase', d.kelas ? (KELAS_ROMAWI[d.kelas] || d.kelas) + (fase ? ' / ' + fase : '') : '') + kv('Bab/Materi', d.materi) + kv('Topik Pembelajaran', d.topik) + kv('Alokasi Waktu', d.alokasi_waktu) + '</table>';
 
-  const body = '<h1>RENCANA PEMBELAJARAN MENDALAM (RPM)</h1>' + identitas +
+  const body = '<h1>RENCANA PEMBELAJARAN MENDALAM (RPM)</h1>' + identitas + '<hr class="batas">' +
     bagian('A. IDENTIFIKASI MURID', '<table class="b"><thead><tr><th style="width:24%">Kategori</th><th>Deskripsi</th></tr></thead><tbody>' +
       '<tr><td><b>Pengetahuan Awal</b></td><td>' + v(d.identifikasi_pengetahuan) + '</td></tr>' +
       '<tr><td><b>Minat</b></td><td>' + v(d.identifikasi_minat) + '</td></tr>' +
@@ -412,9 +418,12 @@ function htmlDokumenRpm(d, s) {
     bagian('F. ASESMEN', '<p><b>1. Asesmen Diagnostik</b></p>' + teksKeHtml(d.asesmen_diagnostik) +
       '<p><b>2. Asesmen Formatif</b></p>' + teksKeHtml(d.asesmen_formatif) + rubrik(d.rubrik_formatif) +
       '<p><b>3. Asesmen Sumatif</b></p>' + teksKeHtml(d.asesmen_sumatif)) +
-    '<div class="akhir">' + bagian('G. PENGAYAAN DAN REMEDIAL', '<p><b>Pengayaan</b></p><p>Peserta didik yang telah mencapai ketuntasan diberikan kegiatan berikut.</p>' + ol(d.pengayaan) +
-      '<p><b>Remedial</b></p><p>Peserta didik yang belum mencapai ketuntasan memperoleh bimbingan melalui kegiatan berikut.</p>' + ol(d.remedial)) + '</div>' +
-    '<div class="akhir">' + bagian('H. REFLEKSI', '<p><b>Refleksi Peserta Didik</b></p>' + ol(d.refleksi_murid) + '<p><b>Refleksi Guru</b></p>' + ol(d.refleksi_guru)) +
+    bagian('G. PENGAYAAN DAN REMEDIAL', '<p class="judul"><b>Pengayaan</b></p><p class="judul">Peserta didik yang telah mencapai ketuntasan diberikan kegiatan berikut.</p>' + ol(d.pengayaan) +
+      '<p class="judul"><b>Remedial</b></p><p class="judul">Peserta didik yang belum mencapai ketuntasan memperoleh bimbingan melalui kegiatan berikut.</p>' + ol(d.remedial)) +
+    bagian('H. REFLEKSI', '<p class="judul"><b>Refleksi Peserta Didik</b></p>' + ol(d.refleksi_murid)) +
+    // Tanda tangan tidak boleh sendirian: ia dibawa bersama butir refleksi guru yang terakhir.
+    (refGuru.length > 1 ? '<p class="judul"><b>Refleksi Guru</b></p><ol>' + refGuru.slice(0, -1).map(butir).join('') + '</ol>' : '') +
+    '<div class="akhir">' + (refGuru.length > 1 ? '<ol start="' + refGuru.length + '">' + butir(refGuru[refGuru.length - 1]) + '</ol>' : '<p><b>Refleksi Guru</b></p>' + ol(d.refleksi_guru)) +
     '<table class="ttd"><tr><td>Mengetahui,<br>Kepala ' + esc(s.nama_sekolah || '') + '<div class="ruang"></div>' + nama(s.kepala_sekolah) + '<br>' + nip(s.nip_kepala) + '</td>' +
     '<td>' + esc(s.kota_dokumen ? s.kota_dokumen + ', ' : '') + esc(tgl) + '<br>Guru ' + (d.kelas ? 'Kelas ' + esc(String(KELAS_ROMAWI[d.kelas] || d.kelas).split(' ')[0]) : 'Mata Pelajaran') +
     '<div class="ruang"></div>' + nama(s.nama_guru) + '<br>' + nip(s.nip) + '</td></tr></table></div>';
