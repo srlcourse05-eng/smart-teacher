@@ -10,6 +10,7 @@ const MENU = [
   { kunci: 'media', label: 'Generator Media', ikon: 'presentation' },
   { kunci: 'asesmen', label: 'Generator Asesmen', ikon: 'list-checks' },
   { kunci: 'jurnal', label: 'Jurnal Pembelajaran', ikon: 'notebook-pen' },
+  { kunci: 'kokurikuler', label: 'Generator Kokurikuler', ikon: 'sprout' },
   { kunci: 'laporan', label: 'Laporan Pembelajaran', ikon: 'chart-column' },
   { kunci: 'arsip', label: 'Arsip Dokumen', ikon: 'archive' },
   { kunci: 'pengaturan', label: 'Pengaturan', ikon: 'settings' }
