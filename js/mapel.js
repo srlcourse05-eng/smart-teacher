@@ -1,7 +1,7 @@
 /* SMART TEACHER — daftar mata pelajaran, folder per mapel, dan sinkron JP dengan Pemetaan Materi. */
 
-const DAFTAR_MAPEL = ['Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika', 'IPAS', 'PJOK', 'Seni Rupa', 'Bahasa Jawa', 'Bahasa Inggris', 'KKA (Koding dan Kecerdasan Artifisial)'];
-const POLA_MAPEL = [/^(pendidikan )?pancasila$|^p?pkn$/i, /^(bahasa|b\.?) ?indonesia$/i, /^(matematika|mtk)$/i, /^ipas$/i, /^(pjok|pendidikan jasmani.*)$/i,
+const DAFTAR_MAPEL = ['PAI (Pendidikan Agama Islam)', 'Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika', 'IPAS', 'PJOK', 'Seni Rupa', 'Bahasa Jawa', 'Bahasa Inggris', 'KKA (Koding dan Kecerdasan Artifisial)'];
+const POLA_MAPEL = [/^pai\b|agama islam|^pabp$/i, /^(pendidikan )?pancasila$|^p?pkn$/i, /^(bahasa|b\.?) ?indonesia$/i, /^(matematika|mtk)$/i, /^ipas$/i, /^(pjok|pendidikan jasmani.*)$/i,
   /^seni rupa$/i, /^(bahasa|b\.?) ?jawa$/i, /^(bahasa|b\.?) ?inggris$/i, /^kka\b|^koding/i];
 
 // Penulisan lama ("matematika", "PPKn") disamakan dengan nama di daftar; yang tidak dikenal dibiarkan.
