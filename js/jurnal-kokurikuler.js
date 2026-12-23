@@ -30,6 +30,28 @@ function bagiAktivitasJk_(bentuk, n) {
   });
 }
 
+// Sinkron dari RPM Kokurikuler: satu baris jurnal per tahap kegiatan, pada hari yang sama.
+function ringkasJk_(butir) {
+  const t = butir.map(function (x) { return tanpaButirRk_(x).replace(/^[^:"]{3,40}:\s*/, ''); }).join(' ');
+  if (t.length <= 220) return t;
+  const potong = t.slice(0, 220), titik = potong.lastIndexOf('. ');
+  return titik > 60 ? potong.slice(0, titik + 1) : potong.slice(0, potong.lastIndexOf(' ')) + '…';
+}
+function dariRpmJk_(r) {
+  const dimensi = barisRk_(r.dimensi).map(function (x) { return tanpaButirRk_(x).split(':')[0].trim(); });
+  const tahap = [{ tahap: 'Kegiatan Awal', butir: barisRk_(r.awal) }]
+    .concat(tahapIntiRk_(r.inti).map(function (t) { return { tahap: t.judul.replace(/\s*\([^)]*\)/, '') || 'Kegiatan Inti', butir: t.butir }; }))
+    .concat([{ tahap: 'Penutup & Refleksi', butir: barisRk_(r.penutup) }]).filter(function (x) { return x.butir.length; }).slice(0, 8);
+  const jp = parseInt(r.jp, 10);
+  return {
+    identitas: { kelas: String(r.kelas), semester: String(r.semester), tahun: r.tahun, judul: r.topik || r.tema, integrasi: r.integrasi, subjudul: subjudulJk_(r.integrasi),
+      alokasi: jp ? jp + ' JP (' + jp + ' x 35 mnt)' : '', target_luaran: r.produk || '', tujuan: barisRk_(r.tp).join(' '), bentuk: tahap.map(function (x) { return x.tahap; }).join(', '), dimensi: dimensi.join(', '), mulai: r.tanggal },
+    sesi: tahap.map(function (x, i) {
+      return { tanggal: r.tanggal, tahap: x.tahap, aktivitas: ringkasJk_(x.butir), dimensi: dimensi.slice(0, 2).join(' & '), luaran: i === tahap.length - 2 ? r.produk || '' : '' };
+    })
+  };
+}
+
 // ---------- Dokumen cetak ----------
 const CSS_JK =
   '@page{size:A4 portrait;margin:12mm 14mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
@@ -110,10 +132,12 @@ async function editorJk(root, param) {
   try {
     j = id ? (await Api.ambil('jkAmbil', { id: id })).data.data : {
       program_id: '', minggu: '', kelas: '', semester: '1', tahun: set.tahun_pelajaran || '', judul: '', subjudul: '', integrasi: '', alokasi: '', pendamping: set.nama_guru || '', target_luaran: '',
-      tujuan: '', bentuk: '', dimensi: '', mulai: hariIniIso(), catatan: '', capaian: '', tindak_lanjut: '', tanggal_ttd: '', sesi: [0, 1, 2, 3].map(sesiKosongJk_)
+      rpm_id: '', jeda: 7, tujuan: '', bentuk: '', dimensi: '', mulai: hariIniIso(), catatan: '', capaian: '', tindak_lanjut: '', tanggal_ttd: '', sesi: [0, 1, 2, 3].map(sesiKosongJk_)
     };
   } catch (err) { root.innerHTML = '<div class="kartu">' + htmlGalat(err.message) + '</div>'; return; }
   try { programs = (await Api.ambil('kokurikulerDaftar', {})).data.items || []; } catch (err) { galatProgram = err.message; }
+  let rpms = [], galatRpm = '';
+  try { rpms = (await Api.ambil('rkDaftar', {})).data.items || []; } catch (err) { galatRpm = err.message; }
   Aplikasi.tahan = function () { return dirty; };
 
   const f = function (k, label, isi, penuh) { return '<div class="field' + (penuh ? ' penuh' : '') + '"><label for="jk-' + k + '">' + label + '</label>' + isi + '</div>'; };
@@ -126,13 +150,18 @@ async function editorJk(root, param) {
 
   root.innerHTML =
     '<div class="judul-halaman"><div><a href="#/jurnalkoku" class="kecil" style="text-decoration:none">← Daftar jurnal kokurikuler</a><h1>' + (id ? 'Edit jurnal kokurikuler' : 'Isi jurnal kokurikuler') + '</h1></div></div>' +
-    kartu('sprout', 'Ambil dari Program Kokurikuler', 'Pilih program lalu satu kegiatan atau tema.', '<div class="form-grid">' +
+    kartu('notebook-pen', 'Sinkron dengan RPM Kokurikuler', 'Identitas dan tahapan mengikuti isi RPM. Refleksi yang sudah ditulis tidak dihapus.', '<div class="form-grid">' +
+      f('rpm', 'RPM Kokurikuler', '<select class="pilih" id="jk-rpm"><option value="">Pilih RPM Kokurikuler</option>' + rpms.map(function (x) {
+        return '<option value="' + esc(x.id) + '"' + (x.id === j.rpm_id ? ' selected' : '') + '>Kelas ' + esc(x.kelas) + ' · ' + esc(x.judul) + '</option>';
+      }).join('') + '</select>', true) + '</div>' + (galatRpm || !rpms.length ? '<p class="hint">' + esc(galatRpm || 'Belum ada RPM Kokurikuler tersimpan.') + '</p>' : '') +
+      '<div style="' + deret + '">' + tombol('jk-sinkron', 'btn-garis', 'refresh-cw', 'Sinkronkan ulang dari RPM') + '</div>') +
+    kartu('sprout', 'Atau langsung dari Program Kokurikuler', 'Dipakai bila belum ada RPM.', '<div class="form-grid">' +
       f('program', 'Program kokurikuler', '<select class="pilih" id="jk-program"><option value="">Pilih program</option>' + programs.map(function (x) {
         return '<option value="' + esc(x.id) + '"' + (x.id === j.program_id ? ' selected' : '') + '>' + esc(namaProgram(x)) + '</option>';
       }).join('') + '</select>', true) +
       f('minggu', 'Kegiatan / tema', '<select class="pilih" id="jk-minggu"><option value="">Pilih program dulu</option></select>', true) +
       f('jumlah', 'Jumlah sesi (baris jurnal)', '<select class="pilih" id="jk-jumlah">' + [1, 2, 3, 4, 5, 6, 7, 8].map(function (n) { return '<option' + (n === j.sesi.length ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select>') +
-      inp('mulai', 'Tanggal sesi pertama (berikutnya tiap 7 hari)', 'date') + '</div>' +
+      inp('mulai', 'Tanggal sesi pertama', 'date') + '</div>' +
       (galatProgram || !programs.length ? '<p class="hint">' + esc(galatProgram || 'Belum ada program kokurikuler tersimpan. Buat dulu di Generator Kokurikuler.') + '</p>' : '')) +
     kartu('file-text', 'Identitas jurnal', 'Terisi dari program, boleh diubah.', '<div class="form-grid">' +
       inp('judul', 'Judul kegiatan', 'text', true) + inp('subjudul', 'Keterangan di bawah judul', 'text', true) +
@@ -162,9 +191,9 @@ async function editorJk(root, param) {
     }).join('');
   }
   function isiKotak(k, v) { j[k] = v; const el = q('#jk-' + k); if (el) el.value = v; }
-  function tanggalOtomatis() { j.sesi.forEach(function (s, i) { s.tanggal = tambahHariJk_(j.mulai, 7 * i); }); }
+  function tanggalOtomatis() { j.sesi.forEach(function (s, i) { s.tanggal = tambahHariJk_(j.mulai, (j.jeda === 0 ? 0 : 7) * i); }); }
   function aturJumlah(n) {
-    while (j.sesi.length < n) { const s = sesiKosongJk_(j.sesi.length); s.tanggal = tambahHariJk_(j.mulai, 7 * j.sesi.length); j.sesi.push(s); }
+    while (j.sesi.length < n) { const s = sesiKosongJk_(j.sesi.length); s.tanggal = tambahHariJk_(j.mulai, (j.jeda === 0 ? 0 : 7) * j.sesi.length); j.sesi.push(s); }
     j.sesi.length = n;
     q('#jk-jumlah').value = n;
   }
@@ -179,7 +208,40 @@ async function editorJk(root, param) {
     }).join('');
   }
 
+  async function sinkronRpm(rid) {
+    let r;
+    try { r = (await Api.ambil('rkAmbil', { id: rid })).data.data; } catch (err) { toast(err.message, 'galat'); return false; }
+    if (!root.isConnected) return false;
+    const h = dariRpmJk_(r);
+    if (!h.sesi.length) { toast('RPM itu belum berisi kegiatan.', 'galat'); return false; }
+    const lama = j.sesi;
+    j.rpm_id = rid; j.jeda = 0; j.program_id = ''; j.minggu = '';
+    q('#jk-program').value = '';
+    q('#jk-minggu').innerHTML = '<option value="">Pilih program dulu</option>';
+    Object.keys(h.identitas).forEach(function (k) { isiKotak(k, h.identitas[k]); });
+    j.sesi = h.sesi.map(function (s, k) { return Object.assign({ siswa: lama[k] ? lama[k].siswa : '', guru: lama[k] ? lama[k].guru : '' }, s); });
+    q('#jk-jumlah').value = j.sesi.length;
+    gambarSesi();
+    ubah();
+    return true;
+  }
+  const tombolSinkron = function () { q('#jk-sinkron').style.display = j.rpm_id ? '' : 'none'; };
+  tombolSinkron();
+  q('#jk-rpm').addEventListener('change', async function () {
+    const v = this.value;
+    if (!v) { j.rpm_id = ''; ubah(); tombolSinkron(); return; }
+    if (adaIsian() && !(await konfirmasi({ judul: 'Ambil dari RPM?', pesan: 'Identitas dan tahapan akan diganti. Periksa kembali refleksi tiap sesi.', ya: 'Ganti' }))) { this.value = j.rpm_id || ''; return; }
+    if (!(await sinkronRpm(v))) this.value = j.rpm_id || '';
+    tombolSinkron();
+  });
+  q('#jk-sinkron').addEventListener('click', async function (e) {
+    const tbl = e.currentTarget;
+    if (!(await konfirmasi({ judul: 'Sinkronkan ulang?', pesan: 'Identitas dan tahapan diganti sesuai RPM terbaru.', ya: 'Sinkronkan' }))) return;
+    await denganLoading(tbl, async function () { if (await sinkronRpm(j.rpm_id)) toast('Jurnal sudah sesuai RPM.', 'sukses'); });
+  });
+
   function isiDariProgram(i) {
+    j.rpm_id = ''; j.jeda = 7; q('#jk-rpm').value = ''; q('#jk-sinkron').style.display = 'none';
     const m = program.minggu[i];
     // Tema yang sama pada beberapa pertemuan menjadi satu jurnal, satu baris per pertemuan.
     const sama = program.minggu.filter(function (x) { return x.tema === m.tema; });

@@ -11,6 +11,7 @@ const MENU = [
   { kunci: 'asesmen', label: 'Generator Asesmen', ikon: 'list-checks' },
   { kunci: 'jurnal', label: 'Jurnal Pembelajaran', ikon: 'notebook-pen' },
   { kunci: 'kokurikuler', label: 'Generator Kokurikuler', ikon: 'sprout' },
+  { kunci: 'rpmkoku', label: 'Generator RPM Kokurikuler', ikon: 'notebook-pen' },
   { kunci: 'jurnalkoku', label: 'Jurnal Kokurikuler', ikon: 'book-check' },
   { kunci: 'laporan', label: 'Laporan Pembelajaran', ikon: 'chart-column' },
   { kunci: 'arsip', label: 'Arsip Dokumen', ikon: 'archive' },

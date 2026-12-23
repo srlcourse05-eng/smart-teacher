@@ -1,0 +1,244 @@
+/* SMART TEACHER — Generator RPM Kokurikuler: diisi dari Program Kokurikuler, satu pertemuan blok harian. */
+
+const BENTUK_RK = ['Pembelajaran Kolaboratif / Pembiasaan Karakter', 'Pembelajaran Kolaboratif Lintas Disiplin Ilmu', 'Gerakan 7 Kebiasaan Anak Indonesia Hebat', 'Cara Lainnya'];
+const KUNCI_ISI_RK = ['kesiapan', 'materi', 'dimensi', 'tp', 'model', 'strategi', 'metode', 'internal', 'eksternal', 'lingkungan', 'digital', 'awal', 'inti', 'penutup', 'produk', 'formatif', 'sumatif'];
+
+function kosongRk_() {
+  const set = Aplikasi.pengaturan || {};
+  const o = { program_id: '', minggu: '', kelas: '', semester: /genap|2/i.test(set.semester || '') ? '2' : '1', tahun: set.tahun_pelajaran || '', tanggal: hariIniIso(),
+    bentuk_koku: BENTUK_RK[0], tema: '', topik: '', integrasi: '', jp: '7' };
+  KUNCI_ISI_RK.forEach(function (k) { o[k] = ''; });
+  return o;
+}
+
+// Pembagian JP: awal, inti, penutup.
+function jpRk_(jp) {
+  const n = parseInt(jp, 10) || 0;
+  if (n >= 4) return [1, n - 2, 1];
+  return n >= 2 ? [0.5, n - 1, 0.5] : [0, n, 0];
+}
+function tulisJpRk_(n) { return String(n).replace('.', ',') + ' JP'; }
+
+function barisRk_(t) { return String(t || '').split('\n').map(function (x) { return x.trim(); }).filter(String); }
+function tanpaButirRk_(t) { return t.replace(/^[-•]\s*/, ''); }
+
+// Kegiatan inti ditulis sebagai judul "Tahap 1 – ...:" diikuti butir kegiatan.
+function tahapIntiRk_(teks) {
+  const hasil = [];
+  barisRk_(teks).forEach(function (s) {
+    if (/^tahap\s*\d/i.test(s)) hasil.push({ judul: s.replace(/:\s*$/, ''), butir: [] });
+    else {
+      if (!hasil.length) hasil.push({ judul: '', butir: [] });
+      hasil[hasil.length - 1].butir.push(tanpaButirRk_(s));
+    }
+  });
+  return hasil;
+}
+
+// ---------- Dokumen cetak ----------
+const CSS_RK =
+  '@page{size:A4 portrait;margin:13mm 14mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+  'body{margin:0;font-family:Calibri,Carlito,Arial,sans-serif;font-size:10pt;line-height:1.35;color:#1e293b}' +
+  '.kop{background:#0f172a;color:#fff;text-align:center;padding:10pt 8pt}.kop h1{font-size:13pt;margin:0}.kop div{font-size:9pt;color:#cbd5e1;margin-top:3pt}' +
+  'h2{background:#1e3a8a;color:#fff;font-size:10pt;margin:11pt 0 6pt;padding:4.5pt 7pt;break-after:avoid;page-break-after:avoid}' +
+  // Garis memakai border-collapse:separate supaya tidak terpotong di pergantian halaman.
+  'table{width:calc(100% - 2px);border-collapse:separate;border-spacing:0;table-layout:fixed}' +
+  '.g th,.g td{border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;padding:4pt 6pt;vertical-align:top;overflow-wrap:break-word}' +
+  '.g tr>:first-child{border-left:1px solid #cbd5e1}.g tbody:first-of-type tr:first-child>td,.g thead th{border-top:1px solid #cbd5e1}' +
+  '.g thead+tbody tr:first-child>td{border-top:0}.g tbody.utuh{break-inside:avoid;page-break-inside:avoid}.g thead{display:table-header-group}.g thead th{background:#e2e8f0}tr{break-inside:avoid;page-break-inside:avoid}.l{background:#f1f5f9;font-weight:bold}.c{text-align:center;font-weight:bold}' +
+  // Baris lanjutan Kegiatan Inti: garis pemisah hanya pada kolom deskripsi.
+  '.g tr.sambung td:nth-child(-n+2){border-bottom:0}' +
+  '.b{padding-left:8pt;text-indent:-8pt}.th{font-weight:bold;color:#1e3a8a}.ttd{margin-top:22pt;text-align:center;break-inside:avoid;page-break-inside:avoid}.ttd td{width:50%;vertical-align:top}.ruang{height:44pt}';
+
+function htmlDokumenRk(p, s) {
+  const titik = '..........................................';
+  const butir = function (t) { return barisRk_(t).map(function (x) { return '<div class="b">• ' + esc(tanpaButirRk_(x)) + '</div>'; }).join(''); };
+  const col = function (a) { return '<colgroup>' + a.map(function (w) { return '<col style="width:' + w + '%">'; }).join('') + '</colgroup>'; };
+  const dua = function (lebar, baris) {
+    return '<table class="g">' + col([lebar, 100 - lebar]) + '<tbody>' + baris.map(function (x) { return '<tr><td class="l">' + x[0] + '</td><td>' + (x[1] || '-') + '</td></tr>'; }).join('') + '</tbody></table>';
+  };
+  const label = function (a, b) { return barisRk_(b).length ? '<div class="b">• <b>' + a + ':</b> ' + esc(barisRk_(b).join(' ')) + '</div>' : ''; };
+  const jp = jpRk_(p.jp);
+  const alokasi = function (n) { return tulisJpRk_(n) + '<br>(' + Math.round(n * 35) + ' Menit)'; };
+  const tema = [p.tema, p.topik ? '"' + p.topik + '"' : ''].filter(String).join(' / ');
+  const tahap = tahapIntiRk_(p.inti);
+  const inti = tahap.map(function (t, i) {
+    return '<tr' + (i < tahap.length - 1 ? ' class="sambung"' : '') + '><td class="l">' + (i ? '' : '2. Kegiatan Inti<br>(Meaningful &amp; Joyful / Bermakna &amp; Menggembirakan)') + '</td><td class="c">' + (i ? '' : alokasi(jp[1])) + '</td><td>' +
+      (t.judul ? '<div class="th">' + esc(t.judul) + ':</div>' : '') + butir(t.butir.join('\n')) + '</td></tr>';
+  }).join('') || '<tr><td class="l">2. Kegiatan Inti</td><td class="c">' + alokasi(jp[1]) + '</td><td></td></tr>';
+  const nama = function (n, nip) { return '<div class="ruang"></div><b><u>' + esc(n || titik) + '</u></b><br>NIP. ' + esc(nip || '-'); };
+
+  const body = '<div class="kop"><h1>RENCANA PEMBELAJARAN MENDALAM (RPM) KOKURIKULER</h1><div>Jenjang Sekolah Dasar (SD) • Mengacu Permendikdasmen No. 13 Tahun 2025</div></div>' +
+    '<h2>A. IDENTITAS MODUL</h2>' + dua(28, [
+      ['Satuan Pendidikan', esc(s.nama_sekolah || titik)], ['Kelas / Fase', 'Kelas ' + esc(p.kelas) + ' / Fase ' + esc(FASE_DARI_KELAS[p.kelas] || '-')],
+      ['Bentuk Kokurikuler', esc(p.bentuk_koku)], ['Tema / Topik', esc(tema)], ['Terintegrasi', '<b>' + esc(p.integrasi || '-') + '</b>'],
+      ['Alokasi Waktu', p.jp ? esc(p.jp) + ' JP (1 Pertemuan Blok Harian @ 35 Menit)' : ''], ['Semester / Tahun', 'Semester ' + esc(p.semester) + ' / ' + esc(p.tahun)]]) +
+    '<h2>B. IDENTIFIKASI</h2>' + dua(28, [['1. Kesiapan Peserta Didik', esc(p.kesiapan)], ['2. Materi Pembelajaran', butir(p.materi)], ['3. Dimensi Profil Lulusan (8 Dimensi)', butir(p.dimensi)]]) +
+    '<h2>C. DESAIN PEMBELAJARAN</h2>' + dua(28, [['1. Tujuan Pembelajaran', butir(p.tp)],
+      ['2. Praktik Pedagogis', label('Model', p.model) + label('Strategi', p.strategi) + label('Metode', p.metode)],
+      ['3. Kemitraan Pembelajaran', label('Internal', p.internal) + label('Eksternal', p.eksternal)],
+      ['4. Lingkungan Pembelajaran', esc(p.lingkungan)], ['5. Pemanfaatan Digital', esc(p.digital)]]) +
+    '<h2>D. PENGALAMAN BELAJAR (ALUR 1 PERTEMUAN – ' + esc(p.jp) + ' JP)</h2><table class="g">' + col([23, 13, 64]) +
+    '<thead><tr><th>Tahap &amp; Prinsip</th><th>Alokasi</th><th>Deskripsi Kegiatan Pembelajaran</th></tr></thead><tbody>' +
+    '<tr><td class="l">1. Kegiatan Awal<br>(Mindful / Berkesadaran)</td><td class="c">' + alokasi(jp[0]) + '</td><td>' + butir(p.awal) + '</td></tr></tbody><tbody class="utuh">' + inti + '</tbody><tbody>' +
+    '<tr><td class="l">3. Kegiatan Penutup<br>(Mindful / Refleksi)</td><td class="c">' + alokasi(jp[2]) + '</td><td>' + butir(p.penutup) + '</td></tr></tbody></table>' +
+    '<h2>E. ASESMEN PEMBELAJARAN</h2>' + dua(28, [['1. Asesmen Formatif<br>(Selama Proses)', butir(p.formatif)], ['2. Asesmen Sumatif<br>(Akhir Pertemuan)', butir(p.sumatif)]]) +
+    '<table class="ttd"><tr><td>Mengetahui,<br>Kepala Sekolah' + nama(s.kepala_sekolah, s.nip_kepala) + '</td><td>' + esc(s.kota_dokumen || '..................') + ', ' + esc(tanggalPanjang(p.tanggal) || '........................') +
+    '<br>Guru Kelas ' + esc(p.kelas) + nama(s.nama_guru, s.nip) + '</td></tr></table>';
+  return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>RPM Kokurikuler ' + esc(p.tema) + '</title><style>' + CSS_RK + '</style></head><body>' + body + '</body></html>';
+}
+
+// Isian awal dari satu pertemuan Program Kokurikuler, tanpa AI.
+function dariProgramRk_(program, i) {
+  const m = program.minggu[i], r = bacaRincian(m.rincian);
+  const butir = function (a) { return (a || []).join('\n'); };
+  const jpAsli = r.jp;
+  const inti = (jpAsli.length > 2 ? jpAsli.slice(1, -1) : []).map(function (x, k) { return 'Tahap ' + (k + 1) + ' – ' + x.judul + ':\n' + butir(x.poin); }).join('\n');
+  return {
+    kelas: String(program.kelas), semester: String(program.semester), tahun: program.tahun || '', jp: String(parseInt(program.jp, 10) || 7),
+    tema: m.tema, integrasi: m.integrasi || '', dimensi: m.dimensi.join('\n'), tp: m.tp || '',
+    awal: jpAsli.length > 2 ? butir(jpAsli[0].poin) : '', inti: inti || (m.bentuk ? 'Tahap 1 – Kegiatan:\n' + m.bentuk : ''),
+    penutup: jpAsli.length > 2 ? butir(jpAsli[jpAsli.length - 1].poin) : '',
+    produk: r.produk.join(', '), formatif: butir(r.sikap), sumatif: butir(r.pengetahuan.concat(r.keterampilan))
+  };
+}
+
+// ---------- Daftar ----------
+async function daftarRk(root) {
+  root.innerHTML = htmlSkeleton();
+  let items;
+  try { items = (await Api.ambil('rkDaftar', {})).data.items || []; } catch (err) { root.innerHTML = '<div class="kartu">' + htmlGalat(err.message) + '</div>'; return; }
+  const kelas = items.map(function (x) { return x.kelas; }).filter(function (k, i, a) { return a.indexOf(k) === i; }).sort();
+  root.innerHTML = '<div class="judul-halaman"><div><h1>RPM Kokurikuler</h1><p>RPM per kegiatan atau tema, diisi dari Program Kokurikuler.</p></div>' +
+    '<a class="btn btn-utama" href="#/rpmkoku/baru">' + ikon('plus') + ' Buat RPM Kokurikuler</a></div>' +
+    (items.length ? kelas.map(function (k) {
+      const isi = items.filter(function (x) { return x.kelas === k; });
+      return htmlFolder('Kelas ' + k, isi.length, isi.map(function (x) {
+        return '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid #e2e8f0;padding:10px 4px">' +
+          '<div style="flex:1;min-width:200px"><b>' + esc(x.judul) + '</b><div class="hint">Semester ' + esc(x.semester) + ' · ' + esc(x.tahun) + ' · diubah ' + esc(waktuLengkap(x.diperbarui)) + '</div></div>' +
+          '<a class="btn btn-garis" href="#/rpmkoku/' + encodeURIComponent(x.id) + '">' + ikon('pencil') + ' Edit</a>' +
+          '<button type="button" class="btn btn-garis" data-hapus="' + esc(x.id) + '" data-nama="' + esc(x.judul) + '">' + ikon('trash-2') + ' Hapus</button></div>';
+      }).join(''), kelas.length === 1);
+    }).join('') : '<div class="kartu">' + htmlKosong('notebook-pen', 'Belum ada RPM Kokurikuler', 'Klik "Buat RPM Kokurikuler" untuk memulai.') + '</div>');
+  root.querySelectorAll('[data-hapus]').forEach(function (tbl) {
+    tbl.addEventListener('click', async function () {
+      if (!(await konfirmasi({ judul: 'Hapus RPM', pesan: 'Hapus RPM Kokurikuler "' + tbl.dataset.nama + '"? Data tidak bisa dikembalikan.', ya: 'Hapus', bahaya: true }))) return;
+      try { toast((await Api.ambil('rkHapus', { id: tbl.dataset.hapus })).pesan, 'sukses'); if (root.isConnected) await daftarRk(root); } catch (err) { toast(err.message, 'galat'); }
+    });
+  });
+  muatIkon();
+}
+
+// ---------- Editor ----------
+async function editorRk(root, param) {
+  root.innerHTML = htmlSkeleton();
+  let id = param === 'baru' ? '' : param, dirty = false, programs = [], program = null, p, galatProgram = '';
+  try { p = id ? (await Api.ambil('rkAmbil', { id: id })).data.data : kosongRk_(); } catch (err) { root.innerHTML = '<div class="kartu">' + htmlGalat(err.message) + '</div>'; return; }
+  try { programs = (await Api.ambil('kokurikulerDaftar', {})).data.items || []; } catch (err) { galatProgram = err.message; }
+  Aplikasi.tahan = function () { return dirty; };
+
+  const f = function (k, label, isi, penuh) { return '<div class="field' + (penuh ? ' penuh' : '') + '"><label for="rk-' + k + '">' + label + '</label>' + isi + '</div>'; };
+  const inp = function (k, label, tipe, penuh, extra) { return f(k, label, '<input class="input" id="rk-' + k + '" data-r="' + k + '" type="' + (tipe || 'text') + '" value="' + esc(p[k] || '') + '"' + (extra || '') + '>', penuh); };
+  const area = function (k, label, baris) { return f(k, label, '<textarea class="textarea" id="rk-' + k + '" data-r="' + k + '" rows="' + (baris || 3) + '">' + esc(p[k] || '') + '</textarea>', true); };
+  const sel = function (k, label, pilihan) {
+    return f(k, label, '<select class="pilih" id="rk-' + k + '" data-r="' + k + '">' + pilihan.map(function (o) { return '<option value="' + o[0] + '"' + (String(p[k]) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>');
+  };
+  const tombol = function (id2, kelas, ik, teks) { return '<button type="button" class="btn ' + kelas + '" id="' + id2 + '">' + ikon(ik) + ' ' + teks + '</button>'; };
+  const kartu = function (ik, judul, ket, isi) { return '<section class="kartu bagian-form"><div class="kartu-kepala"><div class="kepala-judul"><div class="titik">' + ikon(ik) + '</div><div><h3>' + judul + '</h3><p>' + ket + '</p></div></div></div><div class="kartu-isi">' + isi + '</div></section>'; };
+  const grid = function (x) { return '<div class="form-grid">' + x + '</div>'; };
+  const deret = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:12px';
+
+  root.innerHTML =
+    '<div class="judul-halaman"><div><a href="#/rpmkoku" class="kecil" style="text-decoration:none">← Daftar RPM kokurikuler</a><h1>' + (id ? 'Edit RPM Kokurikuler' : 'Buat RPM Kokurikuler') + '</h1></div></div>' +
+    kartu('sprout', 'Ambil dari Program Kokurikuler', 'Pilih program lalu satu kegiatan atau tema.', grid(
+      f('program', 'Program kokurikuler', '<select class="pilih" id="rk-program"><option value="">Pilih program</option>' + programs.map(function (x) {
+        return '<option value="' + esc(x.id) + '"' + (x.id === p.program_id ? ' selected' : '') + '>Kelas ' + esc(x.kelas) + ' · Semester ' + esc(x.semester) + ' · ' + esc(x.tahun) + '</option>';
+      }).join('') + '</select>', true) +
+      f('minggu', 'Kegiatan / tema', '<select class="pilih" id="rk-minggu"><option value="">Pilih program dulu</option></select>', true)) +
+      (galatProgram || !programs.length ? '<p class="hint">' + esc(galatProgram || 'Belum ada program kokurikuler tersimpan. Buat dulu di Generator Kokurikuler, atau isi manual.') + '</p>' : '') +
+      '<div style="' + deret + '">' + tombol('rk-ai', 'btn-utama', 'sparkles', 'Susun isi RPM dengan AI') + '</div>') +
+    kartu('file-text', 'A. Identitas modul', 'Nama sekolah diambil dari Pengaturan.', grid(
+      sel('kelas', 'Kelas', [['', 'Pilih']].concat(['1', '2', '3', '4', '5', '6'].map(function (n) { return [n, n]; }))) + sel('semester', 'Semester', [['1', '1'], ['2', '2']]) +
+      inp('tahun', 'Tahun ajaran') + inp('tanggal', 'Tanggal pelaksanaan / tanda tangan', 'date') + inp('jp', 'Alokasi waktu (JP)', 'number', false, ' min="2" max="10"') +
+      inp('bentuk_koku', 'Bentuk kokurikuler', 'text', false, ' list="rk-bentuk-daftar"') + inp('tema', 'Tema', 'text', true) + inp('topik', 'Topik', 'text', true) + inp('integrasi', 'Terintegrasi', 'text', true)) +
+      '<datalist id="rk-bentuk-daftar">' + BENTUK_RK.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>') +
+    kartu('users', 'B. Identifikasi', 'Satu butir per baris.', grid(area('kesiapan', 'Kesiapan peserta didik') + area('materi', 'Materi pembelajaran', 4) + area('dimensi', 'Dimensi profil lulusan (Nama dimensi: perilaku)', 4))) +
+    kartu('target', 'C. Desain pembelajaran', 'Satu butir per baris.', grid(area('tp', 'Tujuan pembelajaran', 4) + inp('model', 'Model', 'text', true) + inp('strategi', 'Strategi', 'text', true) + inp('metode', 'Metode', 'text', true) +
+      area('internal', 'Kemitraan internal', 2) + area('eksternal', 'Kemitraan eksternal', 2) + area('lingkungan', 'Lingkungan pembelajaran', 2) + area('digital', 'Pemanfaatan digital', 2))) +
+    kartu('list-checks', 'D. Pengalaman belajar', 'Satu kegiatan per baris. Pada kegiatan inti, baris yang diawali "Tahap 1", "Tahap 2" menjadi judul tahap.', grid(area('awal', 'Kegiatan awal', 4) + area('inti', 'Kegiatan inti', 14) + area('penutup', 'Kegiatan penutup', 3))) +
+    kartu('clipboard-check', 'E. Asesmen', 'Satu butir per baris.', grid(area('formatif', 'Asesmen formatif') + area('sumatif', 'Asesmen sumatif') + inp('produk', 'Produk / luaran (dipakai Jurnal)', 'text', true))) +
+    '<div style="' + deret + '">' + tombol('rk-simpan', 'btn-utama', 'save', 'Simpan') + tombol('rk-pratinjau', 'btn-garis', 'eye', 'Pratinjau') + tombol('rk-cetak', 'btn-garis', 'printer', 'Cetak / Simpan PDF') + tombol('rk-hapus', 'btn-garis', 'trash-2', 'Hapus') + '</div>';
+
+  const q = function (s) { return root.querySelector(s); };
+  const ubah = function () { dirty = true; };
+  q('#rk-hapus').style.display = id ? '' : 'none';
+  const isi = function (o) { Object.keys(o).forEach(function (k) { p[k] = o[k]; const el = q('#rk-' + k); if (el && k !== 'minggu') el.value = o[k]; }); };
+  const adaIsi = function () { return KUNCI_ISI_RK.some(function (k) { return String(p[k] || '').trim(); }); };
+
+  async function muatProgram(pid) {
+    program = null;
+    q('#rk-minggu').innerHTML = '<option value="">' + (pid ? 'Memuat…' : 'Pilih program dulu') + '</option>';
+    if (!pid) return;
+    try { program = (await Api.ambil('kokurikulerAmbil', { id: pid })).data.data; } catch (err) { toast(err.message, 'galat'); return; }
+    q('#rk-minggu').innerHTML = '<option value="">Pilih kegiatan / tema</option>' + program.minggu.map(function (m, i) {
+      return m.tema ? '<option value="' + i + '"' + (String(i) === String(p.minggu) ? ' selected' : '') + '>Pertemuan ' + (i + 1) + ': ' + esc(m.tema) + '</option>' : '';
+    }).join('');
+  }
+
+  root.addEventListener('input', function (e) { const k = e.target.dataset.r; if (k) { p[k] = e.target.value; ubah(); } });
+  q('#rk-program').addEventListener('change', async function () { p.program_id = this.value; p.minggu = ''; ubah(); await muatProgram(p.program_id); });
+  q('#rk-minggu').addEventListener('change', async function () {
+    const v = this.value;
+    if (v === '' || !program) return;
+    if (adaIsi() && !(await konfirmasi({ judul: 'Ganti kegiatan?', pesan: 'Isi RPM yang ada akan diganti.', ya: 'Ganti' }))) { this.value = p.minggu; return; }
+    p.minggu = v;
+    const kosong = { topik: '' };
+    KUNCI_ISI_RK.forEach(function (k) { kosong[k] = ''; });
+    isi(Object.assign(kosong, dariProgramRk_(program, Number(v))));
+    ubah();
+  });
+  q('#rk-ai').addEventListener('click', async function (e) {
+    const tbl = e.currentTarget;
+    if (!p.kelas || !p.tema.trim()) { toast('Pilih kegiatan, atau isi kelas dan tema.', 'galat'); return; }
+    if (p.kesiapan.trim() && !(await konfirmasi({ judul: 'Ganti dengan hasil AI?', pesan: 'Isi bagian B sampai E akan diganti.', ya: 'Ganti' }))) return;
+    await denganLoading(tbl, async function () {
+      try {
+        const h = (await Api.ambil('aiRpmKoku', { masukan: p }, { timeout: 180000 })).data;
+        if (!root.isConnected) return;
+        isi(h);
+        ubah();
+        toast('Draf AI terisi. Periksa sebelum menyimpan.', 'sukses');
+      } catch (err) { toast(err.message, 'galat'); }
+    });
+  });
+  q('#rk-simpan').addEventListener('click', function (e) {
+    if (!p.kelas || !p.tema.trim()) { toast('Isi kelas dan tema.', 'galat'); return; }
+    denganLoading(e.currentTarget, async function () {
+      try {
+        const h = await Api.ambil('rkSimpan', { id: id, data: p });
+        dirty = false;
+        toast(h.pesan, 'sukses');
+        if (!id) {
+          id = h.data.id;
+          q('#rk-hapus').style.display = '';
+          history.replaceState(null, '', '#/rpmkoku/' + encodeURIComponent(id));
+          Aplikasi.hashSaatIni = location.hash;
+        }
+      } catch (err) { toast(err.message, 'galat'); }
+    });
+  });
+  const dokumen = function () { return htmlDokumenRk(p, Aplikasi.pengaturan || {}); };
+  q('#rk-pratinjau').addEventListener('click', function () { pratinjauDokumen('Pratinjau RPM Kokurikuler', dokumen()); });
+  q('#rk-cetak').addEventListener('click', function () { cetakHtml(dokumen()); });
+  q('#rk-hapus').addEventListener('click', async function () {
+    if (!(await konfirmasi({ judul: 'Hapus RPM', pesan: 'RPM Kokurikuler ini akan dihapus permanen.', ya: 'Hapus', bahaya: true }))) return;
+    try { await Api.ambil('rkHapus', { id: id }); dirty = false; location.hash = '#/rpmkoku'; } catch (err) { toast(err.message, 'galat'); }
+  });
+  muatIkon();
+  await muatProgram(p.program_id);
+}
+
+Halaman.rpmkoku = {
+  judul: 'RPM Kokurikuler',
+  render: function (root, param) { return param ? editorRk(root, param) : daftarRk(root); }
+};
