@@ -39,15 +39,23 @@ function ringkasJk_(butir) {
 }
 function dariRpmJk_(r) {
   const dimensi = barisRk_(r.dimensi).map(function (x) { return tanpaButirRk_(x).split(':')[0].trim(); });
-  const tahap = [{ tahap: 'Kegiatan Awal', butir: barisRk_(r.awal) }]
+  const n = jumlahRk_(r);
+  // Satu pertemuan: satu baris per tahap. Beberapa pertemuan: satu baris per pertemuan.
+  const tahap = n > 1 ? Array.from({ length: n }, function (_, i) {
+    const inti = tahapIntiRk_(r[kunciRk_('inti', i)]);
+    const nama = inti.map(function (t) { return t.judul.replace(/\s*\([^)]*\)/, '').replace(/^tahap\s*\d+\s*[–:-]\s*/i, ''); }).filter(function (x) { return x && x !== 'Kegiatan'; });
+    return { tahap: 'Pertemuan ' + (i + 1) + (nama.length ? ' – ' + nama[0] : ''), butir: [].concat.apply([], inti.map(function (t) { return t.butir; })) };
+  }) : [{ tahap: 'Kegiatan Awal', butir: barisRk_(r.awal) }]
     .concat(tahapIntiRk_(r.inti).map(function (t) { return { tahap: t.judul.replace(/\s*\([^)]*\)/, '') || 'Kegiatan Inti', butir: t.butir }; }))
     .concat([{ tahap: 'Penutup & Refleksi', butir: barisRk_(r.penutup) }]).filter(function (x) { return x.butir.length; }).slice(0, 8);
   const jp = parseInt(r.jp, 10);
   return {
+    jeda: n > 1 ? 7 : 0,
     identitas: { kelas: String(r.kelas), semester: String(r.semester), tahun: r.tahun, judul: r.topik || r.tema, integrasi: r.integrasi, subjudul: subjudulJk_(r.integrasi),
-      alokasi: jp ? jp + ' JP (' + jp + ' x 35 mnt)' : '', target_luaran: r.produk || '', tujuan: barisRk_(r.tp).join(' '), bentuk: tahap.map(function (x) { return x.tahap; }).join(', '), dimensi: dimensi.join(', '), mulai: r.tanggal },
+      alokasi: jp ? jp + ' JP (' + jp + ' x 35 mnt)' + (n > 1 ? ' / pertemuan' : '') : '', target_luaran: r.produk || '', tujuan: barisRk_(r.tp).join(' '), bentuk: tahap.map(function (x) { return x.tahap; }).join(', '), dimensi: dimensi.join(', '), mulai: r.tanggal },
     sesi: tahap.map(function (x, i) {
-      return { tanggal: r.tanggal, tahap: x.tahap, aktivitas: ringkasJk_(x.butir), dimensi: dimensi.slice(0, 2).join(' & '), luaran: i === tahap.length - 2 ? r.produk || '' : '' };
+      return { tanggal: n > 1 ? tambahHariJk_(r.tanggal, 7 * i) : r.tanggal, tahap: x.tahap, aktivitas: ringkasJk_(x.butir), dimensi: dimensi.slice(0, 2).join(' & '),
+        luaran: i === tahap.length - (n > 1 ? 1 : 2) ? r.produk || '' : '' };
     })
   };
 }
@@ -203,9 +211,7 @@ async function editorJk(root, param) {
     q('#jk-minggu').innerHTML = '<option value="">' + (pid ? 'Memuat…' : 'Pilih program dulu') + '</option>';
     if (!pid) return;
     try { program = (await Api.ambil('kokurikulerAmbil', { id: pid })).data.data; } catch (err) { toast(err.message, 'galat'); return; }
-    q('#jk-minggu').innerHTML = '<option value="">Pilih kegiatan / tema</option>' + program.minggu.map(function (m, i) {
-      return m.tema ? '<option value="' + i + '"' + (String(i) === String(j.minggu) ? ' selected' : '') + '>Pertemuan ' + (i + 1) + ': ' + esc(m.tema) + '</option>' : '';
-    }).join('');
+    q('#jk-minggu').innerHTML = opsiTemaKoku_(program, j.minggu);
   }
 
   async function sinkronRpm(rid) {
@@ -215,7 +221,7 @@ async function editorJk(root, param) {
     const h = dariRpmJk_(r);
     if (!h.sesi.length) { toast('RPM itu belum berisi kegiatan.', 'galat'); return false; }
     const lama = j.sesi;
-    j.rpm_id = rid; j.jeda = 0; j.program_id = ''; j.minggu = '';
+    j.rpm_id = rid; j.jeda = h.jeda; j.program_id = ''; j.minggu = '';
     q('#jk-program').value = '';
     q('#jk-minggu').innerHTML = '<option value="">Pilih program dulu</option>';
     Object.keys(h.identitas).forEach(function (k) { isiKotak(k, h.identitas[k]); });
@@ -243,8 +249,8 @@ async function editorJk(root, param) {
   function isiDariProgram(i) {
     j.rpm_id = ''; j.jeda = 7; q('#jk-rpm').value = ''; q('#jk-sinkron').style.display = 'none';
     const m = program.minggu[i];
-    // Tema yang sama pada beberapa pertemuan menjadi satu jurnal, satu baris per pertemuan.
-    const sama = program.minggu.filter(function (x) { return x.tema === m.tema; });
+    // Tema yang dipakai beberapa pertemuan menjadi satu jurnal, satu baris per pertemuan.
+    const sama = grupDariKoku_(program.minggu, i).map(function (n) { return program.minggu[n]; });
     aturJumlah(sama.length > 1 ? Math.min(sama.length, 8) : j.sesi.length);
     const jp = parseInt(program.jp, 10);
     j.kelas = String(program.kelas);

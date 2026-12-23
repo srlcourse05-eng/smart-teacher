@@ -7,7 +7,25 @@ const HARI_KE = ['PERTAMA', 'KEDUA', 'KETIGA', 'KEEMPAT', 'KELIMA', 'KEENAM', 'K
 const ANGKA_ROMAWI_KOKU = { '1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V', '6': 'VI' };
 const ASESMEN_KOKU = 'Observasi sikap selama kegiatan.\nPenilaian proses kerja kelompok.\nPenilaian produk/karya.\nPresentasi dan refleksi murid.';
 
-function mingguKosong_() { return { sumber: 'sendiri', ringkasan: '', tema: '', dimensi: [], tp: '', bentuk: '', integrasi: '', rincian: '' }; }
+const MAKS_PER_TEMA = 6;
+
+// Kelompok pertemuan bertema sama (indeks berurutan). lanjut = true berarti meneruskan tema pertemuan sebelumnya.
+function lanjutKoku_(minggu, i) {
+  const m = minggu[i];
+  if (!i) return false;
+  return m.lanjut === true || (m.lanjut === undefined && !!m.tema && m.tema === minggu[i - 1].tema);
+}
+function grupKoku_(minggu) {
+  const hasil = [];
+  minggu.forEach(function (m, i) {
+    if (lanjutKoku_(minggu, i) && hasil[hasil.length - 1].length < MAKS_PER_TEMA) hasil[hasil.length - 1].push(i); else hasil.push([i]);
+  });
+  return hasil;
+}
+function grupDariKoku_(minggu, i) { return grupKoku_(minggu).filter(function (g) { return g.indexOf(i) >= 0; })[0]; }
+function bagianKoku_(minggu, i) { const g = grupDariKoku_(minggu, i); return g.length > 1 ? 'Pertemuan ' + (g.indexOf(i) + 1) + ' dari ' + g.length : ''; }
+
+function mingguKosong_() { return { lanjut: false, sumber: 'sendiri', ringkasan: '', tema: '', dimensi: [], tp: '', bentuk: '', integrasi: '', rincian: '' }; }
 
 // ---------- Rincian harian: teks yang bisa diedit <-> struktur ----------
 const BAGIAN_RINCIAN = [['produk', 'PRODUK'], ['sikap', 'ASESMEN SIKAP'], ['pengetahuan', 'ASESMEN PENGETAHUAN'], ['keterampilan', 'ASESMEN KETERAMPILAN']];
@@ -33,6 +51,16 @@ function bacaRincian(teks) {
     if (tuju) tuju.push(s.replace(/^[-•]\s*/, ''));
   });
   return r;
+}
+
+// Pilihan tema untuk RPM dan Jurnal: satu tema tampil sekali dengan rentang pertemuannya.
+function opsiTemaKoku_(program, terpilih) {
+  return '<option value="">Pilih kegiatan / tema</option>' + grupKoku_(program.minggu).map(function (g) {
+    const i = g[0], m = program.minggu[i];
+    if (!m.tema) return '';
+    const dipilih = terpilih !== '' && g.indexOf(Number(terpilih)) >= 0;
+    return '<option value="' + i + '"' + (dipilih ? ' selected' : '') + '>Pertemuan ' + (i + 1) + (g.length > 1 ? '–' + (g[g.length - 1] + 1) : '') + ': ' + esc(m.tema) + '</option>';
+  }).join('');
 }
 
 // ---------- Dokumen cetak ----------
@@ -69,7 +97,8 @@ function htmlDokumenKoku(p, s) {
   const titik = '..........................................';
   const col = function (a) { return '<colgroup>' + a.map(function (w) { return '<col style="width:' + w + '%">'; }).join('') + '</colgroup>'; };
   const baris = p.minggu.map(function (m, i) {
-    return '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(m.dimensi.join(', ')) + '</td><td>' + esc(m.tema) + '</td><td>' + esc(m.tp) + '</td><td>' + teksBentuk_(m.bentuk) +
+    const bagian = bagianKoku_(p.minggu, i);
+    return '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(m.dimensi.join(', ')) + '</td><td>' + esc(m.tema) + (bagian ? '<div><i>(' + bagian + ')</i></div>' : '') + '</td><td>' + esc(m.tp) + '</td><td>' + teksBentuk_(m.bentuk) +
       '</td><td>' + esc(m.integrasi) + '</td><td class="c">' + (jp ? jp + ' JP' : '') + '</td></tr>';
   });
   const ttd = '<tr><td class="ttd" colspan="7"><table class="ttd"><tr><td>Mengetahui,<br>Kepala Sekolah<div class="ruang"></div><b><u>' + esc(s.kepala_sekolah || titik) + '</u></b><br>NIP. ' + esc(s.nip_kepala || '-') +
@@ -103,7 +132,7 @@ function htmlDokumenKoku(p, s) {
   p.minggu.forEach(function (m, i) {
     const r = bacaRincian(m.rincian);
     if (!r.jp.length) return;
-    html += '<section class="tegak"><h1>RINCIAN KEGIATAN KOKURIKULER<br>HARI ' + HARI_KE[i] + '</h1><p><b>Tema:</b> ' + esc(m.tema) + '</p><p><b>Tujuan Pembelajaran:</b></p><p>' + esc(m.tp) +
+    html += '<section class="tegak"><h1>RINCIAN KEGIATAN KOKURIKULER<br>HARI ' + HARI_KE[i] + '</h1><p><b>Tema:</b> ' + esc(m.tema) + (bagianKoku_(p.minggu, i) ? ' <i>(' + bagianKoku_(p.minggu, i) + ')</i>' : '') + '</p><p><b>Tujuan Pembelajaran:</b></p><p>' + esc(m.tp) +
       '</p><p><b>Pengalaman Pembelajaran:</b></p><table class="g">' + col([8, 13, 79]) + '<thead><tr><th>JP</th><th>Alokasi Waktu</th><th>Rincian Kegiatan</th></tr></thead><tbody>' +
       r.jp.map(function (j, k) {
         return '<tr><td><b>JP ' + (k + 1) + '</b></td><td>35 menit</td><td><b>' + esc(j.judul) + '</b>' + j.poin.map(function (x) { return '<div>• ' + esc(x) + '</div>'; }).join('') + '</td></tr>';
@@ -159,6 +188,7 @@ async function editorKoku(root, param) {
   } catch (err) { root.innerHTML = '<div class="kartu">' + htmlGalat(err.message) + '</div>'; return; }
   try { pemetaan = await muatPemetaan(); } catch (err) { toast('Pemetaan Materi belum dapat dimuat: ' + err.message, 'info'); }
   while (p.minggu.length < MIN_KOKU) p.minggu.push(mingguKosong_());
+  p.minggu.forEach(function (m, i) { m.lanjut = lanjutKoku_(p.minggu, i); });
   Aplikasi.tahan = function () { return dirty; };
 
   const f = function (id2, label, isi, hint) { return '<div class="field"><label for="k-' + id2 + '">' + label + '</label>' + isi + (hint ? '<small class="hint">' + hint + '</small>' : '') + '</div>'; };
@@ -180,6 +210,7 @@ async function editorKoku(root, param) {
       f('tanggal_ttd', 'Tanggal tanda tangan', inp('tanggal_ttd', 'date')) + '</div>') +
     kartu('calendar-range', 'Rincian kegiatan kokurikuler', 'Waktu diisi sekali dan berlaku untuk semua pertemuan.', '<div class="form-grid">' +
       f('jp', 'Waktu per pertemuan (JP)', inp('jp', 'number', '7'), '1 JP = 35 menit') +
+      f('per_tema', 'Pertemuan per tema (untuk isi otomatis)', sel('per_tema', [1, 2, 3, 4, 5, 6].map(function (n) { return [String(n), n + ' pertemuan']; })), 'Tiap tema juga bisa diatur sendiri di bawah.') +
       '<div class="field" style="grid-column:1/-1"><label>Mata pelajaran dari Pemetaan Materi (maksimal 3)</label><div id="k-mapel" style="display:flex;flex-wrap:wrap;gap:12px"></div></div></div>' +
       '<div style="' + deret + '">' + tombol('k-bank', 'btn-garis', 'library', 'Isi tema kosong dari Bank Tema') + tombol('k-peta', 'btn-garis', 'sparkles', 'Isi tema kosong dari Pemetaan (AI)') +
       tombol('k-semua', 'btn-utama', 'sparkles', 'Buat semua kegiatan (AI)') + tombol('k-semuarinci', 'btn-garis', 'list-tree', 'Buat semua rincian harian (AI)') + '</div>' +
@@ -203,20 +234,70 @@ async function editorKoku(root, param) {
       Object.keys(grup).map(function (g) { return '<optgroup label="' + esc(g) + '">' + grup[g].join('') + '</optgroup>'; }).join('');
   }
 
-  function judulBaris(m, i) { return 'Pertemuan ' + (i + 1) + ' — ' + (m.tema || 'belum ada tema') + (m.bentuk ? ' ✓' : '') + (m.rincian ? ' · ada rincian' : ''); }
+  function judulBaris(m, i) {
+    const g = grupDariKoku_(p.minggu, i);
+    return 'Pertemuan ' + (i + 1) + ' — ' + (m.tema || 'belum ada tema') + (g.length > 1 ? ' (' + (g.indexOf(i) + 1) + '/' + g.length + ')' : '') + (m.bentuk ? ' ✓' : '') + (m.rincian ? ' · ada rincian' : '');
+  }
+
+  // Menyalin tema pertemuan pertama ke pertemuan lanjutannya. kosongkan = buang kegiatan lama karena temanya berganti.
+  function salinTema(i, kosongkan) {
+    const g = grupDariKoku_(p.minggu, i), k = p.minggu[g[0]];
+    g.slice(1).forEach(function (n) {
+      const m = p.minggu[n];
+      Object.assign(m, { lanjut: true, sumber: k.sumber, ringkasan: k.ringkasan, tema: k.tema, dimensi: k.dimensi.slice(), integrasi: k.integrasi });
+      if (kosongkan) Object.assign(m, { tp: '', bentuk: '', rincian: '' });
+    });
+  }
+
+  async function aturPerTema(i, n) {
+    const lama = grupDariKoku_(p.minggu, i), k = p.minggu[i];
+    const kena = [];
+    for (let x = i + 1; x < i + Math.max(n, lama.length) && x < p.minggu.length; x++) kena.push(x);
+    const hilang = kena.filter(function (x) {
+      const m = p.minggu[x], isi = m.tema || m.bentuk || m.rincian;
+      return isi && (x >= i + n ? lama.indexOf(x) >= 0 : m.tema !== k.tema);
+    });
+    if (hilang.length && !(await konfirmasi({ judul: 'Ubah jumlah pertemuan?', pesan: 'Isi pertemuan ' + hilang.map(function (x) { return x + 1; }).join(', ') + ' akan diganti.', ya: 'Ubah' }))) { gambarMinggu(); return; }
+    kena.forEach(function (x) {
+      const m = p.minggu[x];
+      if (x < i + n) { if (m.tema !== k.tema) Object.assign(m, mingguKosong_()); m.lanjut = true; }
+      else if (lama.indexOf(x) >= 0) Object.assign(m, mingguKosong_());
+      else m.lanjut = false;
+    });
+    if (p.minggu[i + n]) p.minggu[i + n].lanjut = false;
+    salinTema(i);
+    dirty = true;
+    gambarMinggu();
+  }
+
+  // Menggabungkan pertemuan kosong yang berurutan menjadi satu tema sesuai "Pertemuan per tema".
+  function kelompokkanKosong() {
+    const n = parseInt(p.per_tema, 10) || 1;
+    if (n < 2) return;
+    const kosong = grupKoku_(p.minggu).map(function (g) { return g.length === 1 && !p.minggu[g[0]].tema.trim() && !p.minggu[g[0]].bentuk.trim() ? g[0] : -1; });
+    let sebelum = -2, isi = 0;
+    kosong.filter(function (i) { return i >= 0; }).forEach(function (i) {
+      if (i === sebelum + 1 && isi < n) { p.minggu[i].lanjut = true; isi++; } else isi = 1;
+      sebelum = i;
+    });
+  }
 
   function gambarMinggu() {
     q('#k-fase').value = FASE_DARI_KELAS[p.kelas] || '';
     q('#k-minggu').innerHTML = p.minggu.map(function (m, i) {
       const isi = function (k, label, baris) { return '<div class="field" style="grid-column:1/-1"><label>' + label + '</label><textarea class="textarea" data-m="' + k + '" rows="' + baris + '">' + esc(m[k]) + '</textarea></div>'; };
-      return '<details data-i="' + i + '"' + (terbuka[i] ? ' open' : '') + ' style="border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;margin-top:8px"><summary style="cursor:pointer;font-weight:600">' + esc(judulBaris(m, i)) + '</summary>' +
+      const g = grupDariKoku_(p.minggu, i), ikut = g[0] !== i;
+      const opsiJumlah = [1, 2, 3, 4, 5, 6].filter(function (n) { return i + n <= p.minggu.length; }).map(function (n) { return '<option value="' + n + '"' + (n === g.length ? ' selected' : '') + '>' + n + ' pertemuan</option>'; }).join('');
+      return '<details data-i="' + i + '"' + (terbuka[i] ? ' open' : '') + ' style="border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;margin-top:8px' + (ikut ? ';margin-left:18px;margin-top:4px' : '') + '"><summary style="cursor:pointer;font-weight:600">' + esc(judulBaris(m, i)) + '</summary>' +
         '<div class="form-grid" style="margin-top:10px">' +
-        '<div class="field" style="grid-column:1/-1"><label>Pilih tema' + (p.kelas ? ' (kelas ' + esc(p.kelas) + ')' : ' — pilih kelas dulu') + '</label><select class="pilih" data-pilih>' + pilihanTema(m) + '</select></div>' +
-        '<div class="field" style="grid-column:1/-1"><label>Tema</label><input class="input" data-m="tema" maxlength="150" value="' + esc(m.tema) + '"></div>' +
+        '<div class="field" style="grid-column:1/-1"><label>Pilih tema' + (p.kelas ? ' (kelas ' + esc(p.kelas) + ')' : ' — pilih kelas dulu') + '</label><select class="pilih" data-pilih' + (ikut ? ' disabled' : '') + '>' + pilihanTema(m) + '</select></div>' +
+        (ikut ? '<p class="hint" style="grid-column:1/-1">Lanjutan tema dari Pertemuan ' + (g[0] + 1) + '. Tema, dimensi, dan integrasi diubah di sana.</p>'
+          : '<div class="field" style="grid-column:1/-1"><label>Tema ini dipakai untuk</label><select class="pilih" data-jumlah>' + opsiJumlah + '</select></div>') +
+        '<div class="field" style="grid-column:1/-1"><label>Tema</label><input class="input" data-m="tema" maxlength="150" value="' + esc(m.tema) + '"' + (ikut ? ' readonly' : '') + '></div>' +
         '<div class="field" style="grid-column:1/-1"><label>Dimensi Profil Lulusan</label><div style="display:flex;flex-wrap:wrap;gap:6px 14px">' + DIMENSI_KOKU.map(function (n) {
-          return '<label style="font-weight:400"><input type="checkbox" data-dim value="' + esc(n) + '"' + (m.dimensi.indexOf(n) >= 0 ? ' checked' : '') + '> ' + esc(n) + '</label>';
+          return '<label style="font-weight:400"><input type="checkbox" data-dim value="' + esc(n) + '"' + (m.dimensi.indexOf(n) >= 0 ? ' checked' : '') + (ikut ? ' disabled' : '') + '> ' + esc(n) + '</label>';
         }).join('') + '</div></div>' +
-        '<div class="field" style="grid-column:1/-1"><label>Terintegrasi</label><input class="input" data-m="integrasi" maxlength="150" value="' + esc(m.integrasi) + '"></div>' +
+        '<div class="field" style="grid-column:1/-1"><label>Terintegrasi</label><input class="input" data-m="integrasi" maxlength="150" value="' + esc(m.integrasi) + '"' + (ikut ? ' readonly' : '') + '></div>' +
         isi('tp', 'Tujuan Pembelajaran', 2) + isi('bentuk', 'Bentuk Kegiatan (Judul: uraian)', 3) + isi('rincian', 'Rincian harian per JP (opsional)', m.rincian ? 12 : 2) + '</div>' +
         '<div style="' + deret + '"><button type="button" class="btn btn-garis" data-aksi="kegiatan">' + ikon('sparkles') + ' Buat kegiatan (AI)</button>' +
         '<button type="button" class="btn btn-garis" data-aksi="rincian">' + ikon('list-tree') + ' Buat rincian harian (AI)</button>' +
@@ -259,24 +340,37 @@ async function editorKoku(root, param) {
 
   async function buatKegiatan(daftar) {
     const materi = pemetaan.filter(function (r) { return String(r.kelas) === String(p.kelas) && p.mapel.indexOf(r.mapel) >= 0; });
-    for (let a = 0; a < daftar.length; a += 4) {
-      const kelompok = daftar.slice(a, a + 4);
-      status('Menyusun kegiatan ' + (a + 1) + '–' + (a + kelompok.length) + ' dari ' + daftar.length + '…');
+    // Satu tema dikirim utuh agar kegiatannya bertahap; yang diisi hanya pertemuan yang diminta.
+    const antre = [];
+    grupKoku_(p.minggu).filter(function (g) { return g.some(function (i) { return daftar.indexOf(i) >= 0; }); }).forEach(function (g) {
+      const akhir = antre[antre.length - 1];
+      if (akhir && akhir.length + g.length <= MAKS_PER_TEMA) Array.prototype.push.apply(akhir, g); else antre.push(g.slice());
+    });
+    for (let a = 0; a < antre.length; a++) {
+      const kelompok = antre[a];
+      status('Menyusun kegiatan pertemuan ' + (kelompok[0] + 1) + '–' + (kelompok[kelompok.length - 1] + 1) + '…');
       const hasil = await panggilKoku({
         tugas: 'rencana', total: p.minggu.length,
         materi: kelompok.some(function (i) { return p.minggu[i].sumber === 'pemetaan'; }) ? materi : [],
         tema_terpakai: p.minggu.map(function (m) { return m.tema; }).filter(String).slice(-20),
-        minggu: kelompok.map(function (i) { const m = p.minggu[i]; return { no: i + 1, sumber: m.sumber, tema: m.tema, ringkasan: m.ringkasan, dimensi: m.dimensi, integrasi: m.integrasi }; })
+        minggu: kelompok.map(function (i) {
+          const m = p.minggu[i], g = grupDariKoku_(p.minggu, i);
+          return { no: i + 1, sumber: m.sumber, tema: m.tema, ringkasan: m.ringkasan, dimensi: m.dimensi, integrasi: m.integrasi,
+            grup: g[0] + 1, bagian: g.indexOf(i) + 1, jumlah: g.length, sudah: daftar.indexOf(i) < 0 ? m.bentuk : '' };
+        })
       });
-      hasil.minggu.forEach(function (x) {
+      hasil.minggu.slice().sort(function (a, b) { return a.no - b.no; }).forEach(function (x) {
         const m = p.minggu[x.no - 1];
-        if (!m) return;
+        if (!m || daftar.indexOf(x.no - 1) < 0) return;
+        const kepala = p.minggu[grupDariKoku_(p.minggu, x.no - 1)[0]];
+        if (m !== kepala) Object.assign(x, { tema: kepala.tema, dimensi: kepala.dimensi.slice(), mapel: [] });
         if (m.sumber === 'pemetaan') { m.tema = x.tema; m.dimensi = x.dimensi; m.integrasi = x.mapel.join(', '); }
         if (!m.dimensi.length) m.dimensi = x.dimensi;
         if (!m.integrasi) m.integrasi = x.mapel.join(', ');
         m.tp = x.tp;
         m.bentuk = (x.bentuk_judul ? x.bentuk_judul + ': ' : '') + x.bentuk;
         m.rincian = '';
+        if (m === kepala) salinTema(x.no - 1);
       });
       dirty = true;
       gambarMinggu();
@@ -287,7 +381,8 @@ async function editorKoku(root, param) {
     for (let a = 0; a < daftar.length; a++) {
       const m = p.minggu[daftar[a]];
       status('Menyusun rincian pertemuan ' + (daftar[a] + 1) + ' (' + (a + 1) + '/' + daftar.length + ')…');
-      m.rincian = tulisRincian(await panggilKoku({ tugas: 'rincian', pertemuan: m }));
+      const g = grupDariKoku_(p.minggu, daftar[a]);
+      m.rincian = tulisRincian(await panggilKoku({ tugas: 'rincian', pertemuan: Object.assign({ bagian: g.indexOf(daftar[a]) + 1, jumlah: g.length }, m) }));
       dirty = true;
       gambarMinggu();
     }
@@ -319,17 +414,30 @@ async function editorKoku(root, param) {
       const i = Number(kartuM.dataset.i), m = p.minggu[i];
       m[t.dataset.m] = t.value; dirty = true;
       kartuM.querySelector('summary').textContent = judulBaris(m, i);
+      if (t.dataset.m === 'tema' || t.dataset.m === 'integrasi') {
+        salinTema(i);
+        grupDariKoku_(p.minggu, i).slice(1).forEach(function (n) {
+          const d = q('#k-minggu details[data-i="' + n + '"]');
+          d.querySelector('summary').textContent = judulBaris(p.minggu[n], n);
+          d.querySelector('[data-m="' + t.dataset.m + '"]').value = t.value;
+        });
+      }
     }
   });
   root.addEventListener('change', function (e) {
     const t = e.target, kartuM = t.closest('details[data-i]');
     if (kartuM && t.hasAttribute('data-dim')) {
       p.minggu[kartuM.dataset.i].dimensi = Array.prototype.map.call(kartuM.querySelectorAll('[data-dim]:checked'), function (c) { return c.value; });
+      salinTema(Number(kartuM.dataset.i));
       dirty = true;
+      gambarMinggu();
+    } else if (kartuM && t.hasAttribute('data-jumlah')) {
+      aturPerTema(Number(kartuM.dataset.i), Number(t.value));
     } else if (kartuM && t.hasAttribute('data-pilih')) {
       const m = p.minggu[kartuM.dataset.i];
       if (t.value.charAt(0) === 'b') pakaiBank(m, bankKelas()[t.value.slice(1)]);
       else { m.sumber = t.value; m.ringkasan = ''; if (t.value === 'pemetaan') Object.assign(m, { tema: '', dimensi: [], integrasi: '', tp: '', bentuk: '', rincian: '' }); }
+      salinTema(Number(kartuM.dataset.i), t.value !== 'sendiri');
       dirty = true;
       gambarMinggu();
     } else if (t.closest('#k-mapel')) {
@@ -346,13 +454,15 @@ async function editorKoku(root, param) {
     if (b.dataset.aksi === 'buang') {
       if (sibuk) return;
       konfirmasi({ judul: 'Hapus pertemuan', pesan: 'Hapus pertemuan ' + (i + 1) + '?', ya: 'Hapus', bahaya: true }).then(function (ya) {
-        if (ya) { p.minggu.splice(i, 1); Object.keys(terbuka).forEach(function (k) { delete terbuka[k]; }); dirty = true; gambarMinggu(); }
+        if (ya) { if (p.minggu[i + 1] && !p.minggu[i].lanjut) p.minggu[i + 1].lanjut = false; p.minggu.splice(i, 1); Object.keys(terbuka).forEach(function (k) { delete terbuka[k]; }); dirty = true; gambarMinggu(); }
       });
     } else if (b.dataset.aksi === 'kegiatan') {
       if (!siapAi(m.sumber === 'pemetaan')) return;
       if (m.sumber !== 'pemetaan' && !m.tema.trim()) { toast('Isi atau pilih tema terlebih dahulu.', 'galat'); return; }
       terbuka[i] = true;
-      jalankan(b, function () { return buatKegiatan([i]); });
+      // Dari pertemuan pertama: seluruh pertemuan tema itu disusun; dari lanjutan: hanya pertemuan itu.
+      const g = grupDariKoku_(p.minggu, i);
+      jalankan(b, function () { return buatKegiatan(g[0] === i ? g : [i]); });
     } else {
       if (!siapAi(false)) return;
       if (!m.tema.trim() || !m.bentuk.trim()) { toast('Buat tema dan bentuk kegiatan terlebih dahulu.', 'galat'); return; }
@@ -367,20 +477,24 @@ async function editorKoku(root, param) {
     // Bergiliran antarpilar supaya temanya bervariasi.
     const grup = {};
     const terpakai = p.minggu.map(function (m) { return m.tema; });
+    kelompokkanKosong();
     bankKelas().forEach(function (t) { if (terpakai.indexOf(t[1]) < 0) (grup[t[0]] = grup[t[0]] || []).push(t); });
     const antre = [];
     for (let k = 0; k < 7; k++) Object.keys(grup).forEach(function (g) { if (grup[g][k]) antre.push(grup[g][k]); });
-    const kosong = indeks(function (m) { return !m.tema.trim() && m.sumber !== 'pemetaan'; });
-    kosong.forEach(function (i, n) { if (antre[n]) pakaiBank(p.minggu[i], antre[n]); });
+    const kosong = grupKoku_(p.minggu).map(function (g) { return g[0]; }).filter(function (i) { return !p.minggu[i].tema.trim() && p.minggu[i].sumber !== 'pemetaan'; });
+    kosong.forEach(function (i, n) { if (antre[n]) { pakaiBank(p.minggu[i], antre[n]); salinTema(i, true); } });
     dirty = true;
     gambarMinggu();
-    toast(kosong.length ? kosong.length + ' tema diisi dari Bank Tema.' : 'Semua pertemuan sudah punya tema.', 'info');
+    toast(kosong.length ? Math.min(kosong.length, antre.length) + ' tema diisi dari Bank Tema.' : 'Semua pertemuan sudah punya tema.', 'info');
   });
   q('#k-peta').addEventListener('click', function (e) {
     if (!siapAi(true)) return;
+    kelompokkanKosong();
+    gambarMinggu();
     const kosong = indeks(function (m) { return !m.tema.trim(); });
     if (!kosong.length) { toast('Semua pertemuan sudah punya tema. Pilih "Dari Pemetaan Materi" pada pertemuan yang ingin diganti.', 'info'); return; }
     kosong.forEach(function (i) { p.minggu[i].sumber = 'pemetaan'; });
+    kosong.forEach(function (i) { salinTema(i); });
     jalankan(e.currentTarget, function () { return buatKegiatan(kosong); });
   });
   q('#k-semua').addEventListener('click', function (e) {
