@@ -4,6 +4,9 @@ const Aplikasi = { pengaturan: {}, sistem: {}, dashboardAwal: null, rute: '', ha
 
 const MENU = [
   { kunci: 'dashboard', label: 'Dashboard', ikon: 'layout-dashboard' },
+  { kunci: 'cp', label: 'Generator CP', ikon: 'target' },
+  { kunci: 'atp', label: 'Generator ATP', ikon: 'route' },
+  { kunci: 'kktp', label: 'Generator KKTP', ikon: 'square-check-big' },
   { kunci: 'pemetaan', label: 'Pemetaan Materi', ikon: 'map' },
   { kunci: 'rpm', label: 'Generator RPM', ikon: 'file-text' },
   { kunci: 'lkm', label: 'Generator LKM', ikon: 'clipboard-list' },
@@ -20,6 +23,7 @@ const MENU = [
 
 // Submenu: anggota tiap kelompok harus berurutan di MENU.
 const GRUP_MENU = [
+  { nama: 'Perangkat Ajar', ikon: 'library', isi: ['cp', 'atp', 'kktp'] },
   { nama: 'Intrakurikuler', ikon: 'book-open', isi: ['rpm', 'lkm', 'media', 'asesmen', 'jurnal'] },
   { nama: 'Kokurikuler', ikon: 'sprout', isi: ['kokurikuler', 'rpmkoku', 'jurnalkoku'] }
 ];
