@@ -18,6 +18,17 @@ const MENU = [
   { kunci: 'pengaturan', label: 'Pengaturan', ikon: 'settings' }
 ];
 
+// Submenu: anggota tiap kelompok harus berurutan di MENU.
+const GRUP_MENU = [
+  { nama: 'Intrakurikuler', ikon: 'book-open', isi: ['rpm', 'lkm', 'media', 'asesmen', 'jurnal'] },
+  { nama: 'Kokurikuler', ikon: 'sprout', isi: ['kokurikuler', 'rpmkoku', 'jurnalkoku'] }
+];
+
+function bukaGrup(el, buka) {
+  el.classList.toggle('buka', buka);
+  el.querySelector('.grup-tombol').setAttribute('aria-expanded', buka ? 'true' : 'false');
+}
+
 const $ = function (s, r) { return (r || document).querySelector(s); };
 
 function tampilkanLogin(pesan) {
@@ -93,6 +104,12 @@ async function muatRute() {
     a.classList.toggle('aktif', aktif);
     if (aktif) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
+  // Kelompok yang berisi halaman aktif selalu terbuka.
+  document.querySelectorAll('.nav .grup').forEach(function (g) {
+    const berisi = !!g.querySelector('a.aktif');
+    g.classList.toggle('berisi-aktif', berisi);
+    if (berisi) bukaGrup(g, true);
+  });
   tutupSidebar();
   // Wadah baru untuk setiap halaman agar pendengar acara halaman sebelumnya ikut terbuang.
   const wadah = document.createElement('div');
@@ -108,10 +125,17 @@ async function muatRute() {
 }
 
 function buatMenu() {
-  $('#nav').innerHTML = MENU.map(function (m, i) {
-    return (m.kunci === 'arsip' ? '<div class="pemisah"></div>' : '') +
-      '<a href="#/' + m.kunci + '" data-menu="' + m.kunci + '">' + ikon(m.ikon) + '<span>' + esc(m.label) + '</span></a>';
+  const tautan = function (m) { return '<a href="#/' + m.kunci + '" data-menu="' + m.kunci + '">' + ikon(m.ikon) + '<span>' + esc(m.label) + '</span></a>'; };
+  $('#nav').innerHTML = MENU.map(function (m) {
+    const g = GRUP_MENU.filter(function (x) { return x.isi.indexOf(m.kunci) >= 0; })[0];
+    if (!g) return (m.kunci === 'arsip' ? '<div class="pemisah"></div>' : '') + tautan(m);
+    if (g.isi[0] !== m.kunci) return '';
+    return '<div class="grup"><button type="button" class="grup-tombol" aria-expanded="false">' + ikon(g.ikon) + '<span>' + esc(g.nama) + '</span>' + ikon('chevron-down') + '</button>' +
+      '<div class="grup-isi">' + MENU.filter(function (x) { return g.isi.indexOf(x.kunci) >= 0; }).map(tautan).join('') + '</div></div>';
   }).join('');
+  $('#nav').querySelectorAll('.grup-tombol').forEach(function (b) {
+    b.addEventListener('click', function () { bukaGrup(b.parentNode, !b.parentNode.classList.contains('buka')); });
+  });
 }
 
 document.addEventListener('DOMContentLoaded', function () {
