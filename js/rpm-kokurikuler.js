@@ -50,21 +50,26 @@ const CSS_RK =
   'body{margin:0;font-family:Calibri,Carlito,Arial,sans-serif;font-size:10pt;line-height:1.35;color:#1e293b}' +
   '.kop{background:#0f172a;color:#fff;text-align:center;padding:10pt 8pt}.kop h1{font-size:13pt;margin:0}.kop div{font-size:9pt;color:#cbd5e1;margin-top:3pt}' +
   'h2{background:#1e3a8a;color:#fff;font-size:10pt;margin:11pt 0 6pt;padding:4.5pt 7pt;break-after:avoid;page-break-after:avoid}' +
-  // Garis memakai border-collapse:separate supaya tidak terpotong di pergantian halaman.
+  // Garis tabel seperti RPM pembelajaran: sel hanya punya garis tegak, garis mendatar digambar isi sel (.i),
+  // dan tfoot yang berulang menutup bagian bawah tabel di setiap halaman.
   'table{width:calc(100% - 2px);border-collapse:separate;border-spacing:0;table-layout:fixed}' +
-  '.g th,.g td{border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;padding:4pt 6pt;vertical-align:top;overflow-wrap:break-word}' +
-  '.g tr>:first-child{border-left:1px solid #cbd5e1}.g tbody:first-of-type tr:first-child>td,.g thead th{border-top:1px solid #cbd5e1}' +
-  '.g thead+tbody tr:first-child>td{border-top:0}.g tbody.utuh{break-inside:avoid;page-break-inside:avoid}.g thead{display:table-header-group}.g thead th{background:#e2e8f0}tr{break-inside:avoid;page-break-inside:avoid}.l{background:#f1f5f9;font-weight:bold}.c{text-align:center;font-weight:bold}' +
-  // Baris lanjutan Kegiatan Inti: garis pemisah hanya pada kolom deskripsi.
-  '.g tr.sambung td:nth-child(-n+2){border-bottom:0}' +
-  '.b{padding-left:8pt;text-indent:-8pt}.th{font-weight:bold;color:#1e3a8a}.ttd{margin-top:22pt;text-align:center;break-inside:avoid;page-break-inside:avoid}.ttd td{width:50%;vertical-align:top}.ruang{height:44pt}';
+  '.g th,.g td{border:0;border-right:1px solid #000;padding:0;vertical-align:top;overflow-wrap:break-word}.g tr>:first-child{border-left:1px solid #000}' +
+  '.i{border-top:1px solid #000;padding:3.5pt 6pt;min-height:1.35em}.i.lanjut{border-top:0}' +
+  // Garis atas baris ditumpuk (margin -1px) pada garis bawah judul kolom agar tetap satu garis.
+  '.g thead+tbody .i{margin-top:-1px}.g thead th{border-bottom:1px solid #000!important}' +
+  '.g thead{display:table-header-group}.g thead th{background:#d9e2f3;border-top:1px solid #000;padding:4pt 6pt;text-align:center;vertical-align:middle}' +
+  '.g tfoot{display:table-footer-group}.g tfoot td{height:0;line-height:0;font-size:0;border:0!important;border-top:1px solid #000!important}' +
+  'tr{break-inside:avoid;page-break-inside:avoid}td.l{background:#f1f5f9;font-weight:bold}td.c{text-align:center;font-weight:bold}' +
+  '.b{padding-left:8pt;text-indent:-8pt}.th{font-weight:bold;color:#1e3a8a}.akhir{break-inside:avoid;page-break-inside:avoid}.ttd{margin-top:22pt;text-align:center}.ttd td{width:50%;vertical-align:top}.ruang{height:44pt}';
 
 function htmlDokumenRk(p, s) {
   const titik = '..........................................';
   const butir = function (t) { return barisRk_(t).map(function (x) { return '<div class="b">• ' + esc(tanpaButirRk_(x)) + '</div>'; }).join(''); };
   const col = function (a) { return '<colgroup>' + a.map(function (w) { return '<col style="width:' + w + '%">'; }).join('') + '</colgroup>'; };
+  const sel = function (kelas, isi, lanjut) { return '<td' + (kelas ? ' class="' + kelas + '"' : '') + '><div class="i' + (lanjut ? ' lanjut' : '') + '">' + (isi || '') + '</div></td>'; };
+  const kaki = function (n) { return '<tfoot><tr>' + new Array(n + 1).join('<td></td>') + '</tr></tfoot>'; };
   const dua = function (lebar, baris) {
-    return '<table class="g">' + col([lebar, 100 - lebar]) + '<tbody>' + baris.map(function (x) { return '<tr><td class="l">' + x[0] + '</td><td>' + (x[1] || '-') + '</td></tr>'; }).join('') + '</tbody></table>';
+    return '<table class="g">' + col([lebar, 100 - lebar]) + '<tbody>' + baris.map(function (x) { return '<tr>' + sel('l', x[0]) + sel('', x[1] || '-') + '</tr>'; }).join('') + '</tbody>' + kaki(2) + '</table>';
   };
   const label = function (a, b) { return barisRk_(b).length ? '<div class="b">• <b>' + a + ':</b> ' + esc(barisRk_(b).join(' ')) + '</div>' : ''; };
   const jp = jpRk_(p.jp);
@@ -74,13 +79,13 @@ function htmlDokumenRk(p, s) {
   const pengalaman = function (ke) {
   const tahap = tahapIntiRk_(p[kunciRk_('inti', ke)]);
   const inti = tahap.map(function (t, i) {
-    return '<tr' + (i < tahap.length - 1 ? ' class="sambung"' : '') + '><td class="l">' + (i ? '' : '2. Kegiatan Inti<br>(Meaningful &amp; Joyful / Bermakna &amp; Menggembirakan)') + '</td><td class="c">' + (i ? '' : alokasi(jp[1])) + '</td><td>' +
-      (t.judul ? '<div class="th">' + esc(t.judul) + ':</div>' : '') + butir(t.butir.join('\n')) + '</td></tr>';
-  }).join('') || '<tr><td class="l">2. Kegiatan Inti</td><td class="c">' + alokasi(jp[1]) + '</td><td></td></tr>';
+    return '<tr>' + sel('l', i ? '' : '2. Kegiatan Inti<br>(Meaningful &amp; Joyful / Bermakna &amp; Menggembirakan)', i) + sel('c', i ? '' : alokasi(jp[1]), i) +
+      sel('', (t.judul ? '<div class="th">' + esc(t.judul) + ':</div>' : '') + butir(t.butir.join('\n'))) + '</tr>';
+  }).join('') || '<tr>' + sel('l', '2. Kegiatan Inti') + sel('c', alokasi(jp[1])) + sel('', '') + '</tr>';
   return '<h2>' + (ke ? '' : 'D. ') + 'PENGALAMAN BELAJAR ' + (n > 1 ? '(PERTEMUAN ' + (ke + 1) + ' DARI ' + n + ' – ' : '(ALUR 1 PERTEMUAN – ') + esc(p.jp) + ' JP)</h2><table class="g">' + col([23, 13, 64]) +
     '<thead><tr><th>Tahap &amp; Prinsip</th><th>Alokasi</th><th>Deskripsi Kegiatan Pembelajaran</th></tr></thead><tbody>' +
-    '<tr><td class="l">1. Kegiatan Awal<br>(Mindful / Berkesadaran)</td><td class="c">' + alokasi(jp[0]) + '</td><td>' + butir(p[kunciRk_('awal', ke)]) + '</td></tr></tbody><tbody class="utuh">' + inti + '</tbody><tbody>' +
-    '<tr><td class="l">3. Kegiatan Penutup<br>(Mindful / Refleksi)</td><td class="c">' + alokasi(jp[2]) + '</td><td>' + butir(p[kunciRk_('penutup', ke)]) + '</td></tr></tbody></table>';
+    '<tr>' + sel('l', '1. Kegiatan Awal<br>(Mindful / Berkesadaran)') + sel('c', alokasi(jp[0])) + sel('', butir(p[kunciRk_('awal', ke)])) + '</tr>' + inti +
+    '<tr>' + sel('l', '3. Kegiatan Penutup<br>(Mindful / Refleksi)') + sel('c', alokasi(jp[2])) + sel('', butir(p[kunciRk_('penutup', ke)])) + '</tr></tbody>' + kaki(3) + '</table>';
   };
   let semua = '';
   for (let i = 0; i < n; i++) semua += pengalaman(i);
@@ -97,9 +102,9 @@ function htmlDokumenRk(p, s) {
       ['3. Kemitraan Pembelajaran', label('Internal', p.internal) + label('Eksternal', p.eksternal)],
       ['4. Lingkungan Pembelajaran', esc(p.lingkungan)], ['5. Pemanfaatan Digital', esc(p.digital)]]) +
     semua +
-    '<h2>E. ASESMEN PEMBELAJARAN</h2>' + dua(28, [['1. Asesmen Formatif<br>(Selama Proses)', butir(p.formatif)], ['2. Asesmen Sumatif<br>(' + (n > 1 ? 'Akhir Tema' : 'Akhir Pertemuan') + ')', butir(p.sumatif)]]) +
+    '<div class="akhir"><h2>E. ASESMEN PEMBELAJARAN</h2>' + dua(28, [['1. Asesmen Formatif<br>(Selama Proses)', butir(p.formatif)], ['2. Asesmen Sumatif<br>(' + (n > 1 ? 'Akhir Tema' : 'Akhir Pertemuan') + ')', butir(p.sumatif)]]) +
     '<table class="ttd"><tr><td>Mengetahui,<br>Kepala Sekolah' + nama(s.kepala_sekolah, s.nip_kepala) + '</td><td>' + esc(s.kota_dokumen || '..................') + ', ' + esc(tanggalPanjang(p.tanggal) || '........................') +
-    '<br>Guru Kelas ' + esc(p.kelas) + nama(s.nama_guru, s.nip) + '</td></tr></table>';
+    '<br>Guru Kelas ' + esc(p.kelas) + nama(s.nama_guru, s.nip) + '</td></tr></table></div>';
   return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>RPM Kokurikuler ' + esc(p.tema) + '</title><style>' + CSS_RK + '</style></head><body>' + body + '</body></html>';
 }
 

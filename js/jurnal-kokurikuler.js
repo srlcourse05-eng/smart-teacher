@@ -67,12 +67,17 @@ const CSS_JK =
   'h1{font-size:13.5pt;text-align:center;color:#1e3a8a;margin:0 0 4pt}.sub{text-align:center;font-style:italic;color:#475569;font-size:9.5pt;margin:0 0 9pt}' +
   'table{width:calc(100% - 2px);border-collapse:separate;border-spacing:0;table-layout:fixed}' +
   '.idn td{padding:1.5pt 0;vertical-align:top;overflow-wrap:break-word}.idn .l{font-weight:bold}' +
-  // Garis memakai border-collapse:separate supaya tidak terpotong di pergantian halaman.
-  '.g th,.g td{border-right:1px solid #94a3b8;border-bottom:1px solid #94a3b8;padding:5pt 5pt;vertical-align:top;overflow-wrap:break-word}' +
-  '.g tr>:first-child{border-left:1px solid #94a3b8}.g thead th{border-top:1px solid #94a3b8;background:#1e3a8a;color:#fff;vertical-align:middle}' +
-  '.g thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}.utama{margin-top:11pt}.utama tbody tr:nth-child(even) td{background:#f8fafc}' +
+  // Garis tabel seperti RPM pembelajaran: sel hanya punya garis tegak, garis mendatar digambar isi sel (.i),
+  // dan tfoot yang berulang menutup bagian bawah tabel di setiap halaman.
+  '.g th,.g td{border:0;border-right:1px solid #000;padding:0;vertical-align:top;overflow-wrap:break-word}.g tr>:first-child{border-left:1px solid #000}' +
+  '.i{border-top:1px solid #000;padding:5pt;min-height:1.35em}' +
+  // Garis atas baris ditumpuk (margin -1px) pada garis bawah judul kolom agar tetap satu garis.
+  '.g thead+tbody .i{margin-top:-1px}.g thead th{border-bottom:1px solid #000!important}' +
+  '.g thead{display:table-header-group}.g thead th{border-top:1px solid #000;background:#1e3a8a;color:#fff;padding:5pt;vertical-align:middle}' +
+  '.g tfoot{display:table-footer-group}.g tfoot td{height:0;line-height:0;font-size:0;border:0!important;border-top:1px solid #000!important}' +
+  'tr{break-inside:avoid;page-break-inside:avoid}.utama{margin-top:11pt}.utama tbody tr:nth-child(even) td{background:#f8fafc}' +
   '.c{text-align:center}.tahap{font-weight:bold;color:#1e3a8a}.akhir{break-inside:avoid;page-break-inside:avoid}' +
-  'h2{font-size:9.5pt;color:#1e3a8a;margin:8pt 0 4pt}.rekap td.l{background:#eff6ff;font-weight:bold}.rekap tr:first-child td{border-top:1px solid #94a3b8}' +
+  'h2{font-size:9.5pt;color:#1e3a8a;margin:8pt 0 4pt}.rekap td.l{background:#eff6ff;font-weight:bold}' +
   '.ttd{margin-top:20pt;text-align:center}.ttd td{width:50%;vertical-align:top}.ruang{height:40pt}';
 
 function htmlDokumenJk(j, s) {
@@ -85,9 +90,11 @@ function htmlDokumenJk(j, s) {
     return HARI_JK[new Date(iso + 'T00:00:00Z').getUTCDay()] + ',<br>' + esc(tanggalIndo(iso));
   };
   const butir = function (label, isi) { return isi ? '<div><b>' + label + ':</b> ' + teks(isi) + '</div>' : ''; };
+  const sel = function (kelas, isi) { return '<td' + (kelas ? ' class="' + kelas + '"' : '') + '><div class="i">' + (isi || '') + '</div></td>'; };
+  const kaki = function (n) { return '<tfoot><tr>' + new Array(n + 1).join('<td></td>') + '</tr></tfoot>'; };
   const baris = j.sesi.map(function (x, i) {
-    return '<tr><td class="c"><b>' + (i + 1) + '</b></td><td class="c">' + tanggal(x.tanggal) + '</td><td>' + (x.tahap ? '<div class="tahap">' + esc(x.tahap) + ':</div>' : '') + teks(x.aktivitas) +
-      '</td><td>' + butir('Dimensi', x.dimensi) + butir('Luaran', x.luaran) + '</td><td>' + butir('Siswa', x.siswa) + butir('Guru', x.guru) + '</td><td></td></tr>';
+    return '<tr>' + sel('c', '<b>' + (i + 1) + '</b>') + sel('c', tanggal(x.tanggal)) + sel('', (x.tahap ? '<div class="tahap">' + esc(x.tahap) + ':</div>' : '') + teks(x.aktivitas)) +
+      sel('', butir('Dimensi', x.dimensi) + butir('Luaran', x.luaran)) + sel('', butir('Siswa', x.siswa) + butir('Guru', x.guru)) + sel('', '') + '</tr>';
   }).join('');
   const kelas = ANGKA_ROMAWI_KOKU[j.kelas] || j.kelas;
   const nama = function (n, nip) { return '<div class="ruang"></div><b><u>' + esc(n || titik) + '</u></b><br>NIP. ' + esc(nip || '-'); };
@@ -98,9 +105,9 @@ function htmlDokumenJk(j, s) {
     idn('Semester / TA', 'Semester ' + j.semester + ' / ' + j.tahun, 'Alokasi Waktu', j.alokasi) +
     idn('Guru Pendamping', j.pendamping, 'Target Luaran', j.target_luaran) + '</table>' +
     '<table class="g utama">' + col([5.5, 12.5, 27, 23, 23, 9]) + '<thead><tr><th>No</th><th>Hari, Tgl</th><th>Tahapan &amp; Rincian Aktivitas</th><th>Dimensi Profil &amp; Luaran</th><th>Refleksi &amp; Catatan Guru</th><th>Paraf</th></tr></thead><tbody>' +
-    baris + '</tbody></table>' +
+    baris + '</tbody>' + kaki(6) + '</table>' +
     '<div class="akhir"><h2>REKAPITULASI CAPAIAN &amp; TINDAK LANJUT (BAHAN DESKRIPSI RAPOR)</h2><table class="g rekap">' + col([50, 50]) +
-    '<tr><td class="l">Capaian Umum Kelas</td><td>' + teks(j.capaian) + '</td></tr><tr><td class="l">Rencana Tindak Lanjut</td><td>' + teks(j.tindak_lanjut) + '</td></tr></table>' +
+    '<tbody><tr>' + sel('l', 'Capaian Umum Kelas') + sel('', teks(j.capaian)) + '</tr><tr>' + sel('l', 'Rencana Tindak Lanjut') + sel('', teks(j.tindak_lanjut)) + '</tr></tbody>' + kaki(2) + '</table>' +
     '<table class="ttd"><tr><td>Mengetahui,<br>Kepala Sekolah' + nama(s.kepala_sekolah, s.nip_kepala) + '</td><td>' + esc(s.kota_dokumen || '..................') + ', ' + esc(tanggalPanjang(j.tanggal_ttd) || '........................') +
     '<br>Guru Pendamping / Wali Kelas ' + esc(kelas) + nama(j.pendamping, j.pendamping === s.nama_guru ? s.nip : '') + '</td></tr></table></div>';
   return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Jurnal Kokurikuler ' + esc(j.judul) + '</title><style>' + CSS_JK + '</style></head><body>' + body + '</body></html>';
