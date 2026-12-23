@@ -1,23 +1,29 @@
-/* SMART TEACHER — Generator Media Pembelajaran (Tahap 5): daftar, editor, bantuan AI, pratinjau, mode tayang, cetak, dan PDF */
+/* SMART TEACHER — Generator Media Pembelajaran: daftar, editor, gambar, bantuan AI, pratinjau, mode tayang, dan cetak (desain di media-desain.js) */
 
-const JENIS_MEDIA = ['Presentasi', 'Ringkasan Materi', 'Infografis', 'Poster Edukasi', 'Kartu Belajar', 'Flashcard', 'Peta Konsep', 'Cerita Bergambar', 'Kuis', 'Materi Interaktif'];
-const RAGAM_MEDIA = {
-  'Presentasi': 'slide', 'Materi Interaktif': 'slide', 'Ringkasan Materi': 'dokumen', 'Infografis': 'panel', 'Poster Edukasi': 'poster',
-  'Kartu Belajar': 'kartu', 'Flashcard': 'flashcard', 'Peta Konsep': 'peta', 'Cerita Bergambar': 'cerita', 'Kuis': 'kuis'
-};
+const JENIS_MEDIA = ['Presentasi', 'Ringkasan Materi', 'Infografis', 'Poster Edukasi', 'Kartu Belajar', 'Peta Konsep', 'Cerita Bergambar', 'Kuis', 'Materi Interaktif'];
 const NAMA_BAGIAN_MEDIA = {
   'Presentasi': 'Slide', 'Materi Interaktif': 'Layar', 'Ringkasan Materi': 'Subbab', 'Infografis': 'Panel', 'Poster Edukasi': 'Panel',
   'Kartu Belajar': 'Kartu', 'Flashcard': 'Kartu', 'Peta Konsep': 'Cabang', 'Cerita Bergambar': 'Adegan', 'Kuis': 'Pertanyaan'
 };
 const LABEL_ISI_MEDIA = {
-  'Presentasi': 'Isi slide (satu poin per baris)', 'Materi Interaktif': 'Isi layar dan tantangan untuk murid', 'Ringkasan Materi': 'Isi subbab',
-  'Infografis': 'Fakta atau poin (satu per baris)', 'Poster Edukasi': 'Pesan singkat panel', 'Kartu Belajar': 'Penjelasan dan contoh',
-  'Flashcard': 'Sisi belakang (jawaban / penjelasan)', 'Peta Konsep': 'Kata kunci atau contoh (satu per baris)', 'Cerita Bergambar': 'Narasi atau dialog adegan',
-  'Kuis': 'Jawaban yang benar (kunci)'
+  'Presentasi': 'Isi slide (satu baris per poin)', 'Ringkasan Materi': 'Isi subbab (satu baris per poin)', 'Infografis': 'Fakta panel (satu per baris)',
+  'Poster Edukasi': 'Pesan singkat', 'Kartu Belajar': 'Jawaban / penjelasan (sisi belakang)', 'Peta Konsep': 'Isi cabang (satu kotak per baris)',
+  'Cerita Bergambar': 'Dialog dan narasi', 'Kuis': 'Pilihan jawaban (satu per baris; beri tanda * pada jawaban benar)'
 };
+const PETUNJUK_ISI_MEDIA = {
+  'Presentasi': 'Kartu / Alur / Daftar: "Judul: keterangan". Angka Besar: baris 1 angkanya. Dua Kolom: nama kolom, lalu baris "Ciri: keterangan".',
+  'Ringkasan Materi': 'Tabel: pisahkan kolom dengan | (baris pertama = judul kolom). Tebal: **kata**. Kunci: (Jawaban: ...).',
+  'Infografis': 'Contoh: "Venus: planet terpanas".',
+  'Peta Konsep': 'Baris "A: B" menjadi dua kotak bertingkat.',
+  'Cerita Bergambar': 'Dialog: "Bu Guru: Ayo berangkat!" menjadi balon kata. Baris tanpa titik dua menjadi narasi.',
+  'Kuis': 'Contoh: Yupiter / Saturnus * / Uranus / Neptunus (masing-masing satu baris).'
+};
+const JENIS_BERGAMBAR = ['Infografis', 'Poster Edukasi', 'Cerita Bergambar', 'Kuis'];
+const KUNCI_BAGIAN_MEDIA = ['judul', 'isi', 'ide', 'label', 'petunjuk', 'fakta', 'tata', 'g'];
+function salinBagianMedia(b) { const o = {}; KUNCI_BAGIAN_MEDIA.forEach(function (k) { o[k] = String(b[k] || '').trim(); }); return o; }
 const KOLOM_MEDIA = ['judul', 'jenis', 'mapel', 'kelas', 'materi', 'status', 'sumber_id'];
 const ID_TEKS_MEDIA = ['pengantar', 'pemantik', 'penutup', 'catatan_guru'];
-const NILAI_AWAL_MEDIA = { status: 'Draft', tema: 'Biru Ceria', jumlah_bagian: '6', ruang_ilustrasi: true };
+const NILAI_AWAL_MEDIA = { status: 'Draft', jumlah_bagian: '6' };
 
 const FIELD_MEDIA = {
   identitas: [
@@ -42,10 +48,6 @@ const FIELD_MEDIA = {
   penutup: [
     { id: 'penutup', label: 'Penutup / kesimpulan', tipe: 'textarea', penuh: true, baris: 3, opsional: true },
     { id: 'catatan_guru', label: 'Catatan guru', tipe: 'textarea', penuh: true, baris: 3, opsional: true, hint: 'Saran penggunaan di kelas. Hanya untuk Anda; tidak dicetak.' }
-  ],
-  tampilan: [
-    { id: 'tema', label: 'Desain / warna', tipe: 'select', pilihan: Object.keys(TEMA_LKM) },
-    { id: 'ruang_ilustrasi', tipe: 'cek', label: 'Tampilkan ruang ilustrasi (dengan ide gambar) pada tiap bagian' }
   ]
 };
 
@@ -60,124 +62,6 @@ function htmlFieldMedia(f, d) {
     return '<div class="field penuh"><label class="centang"><input type="checkbox" id="f-' + f.id + '"' + (d[f.id] ? ' checked' : '') + '> <span>' + esc(f.label) + '</span></label></div>';
   }
   return htmlFieldRpm(f, d[f.id] === undefined || d[f.id] === null ? '' : String(d[f.id]));
-}
-
-// ---------- Dokumen cetak ----------
-
-function cssMedia(d) {
-  const t = TEMA_LKM[d.tema] || TEMA_LKM['Biru Ceria'];
-  return cssLkm({ tema: d.tema, ukuran_huruf: 'Normal' }) +
-    'td.sh,td.sb{border:2px solid ' + t.utama + ';padding:7px 10px}td.sh{background:' + t.utama + ';color:#fff;font-weight:bold;font-size:13pt}td.sb{background:#fff}' +
-    'table.slide{margin:0 0 12px;page-break-inside:avoid}span.sn{background:' + t.aksen + ';color:#1f2937;font-size:9.5pt;padding:1px 7px;margin-right:6px}' +
-    'td.pn{width:50%;vertical-align:top;border:2px solid ' + t.utama + ';padding:0}div.ph{background:' + t.utama + ';color:#fff;font-weight:bold;padding:6px 10px}div.pb{padding:8px 10px}table.panel{margin-bottom:10px;page-break-inside:avoid}' +
-    'td.kt{width:50%;vertical-align:top;border:2px dashed #64748b;padding:10px;height:120px}td.kt span.kj{display:block;font-weight:bold;font-size:13pt;color:' + t.utama + '}td.fk{width:50%;border:2px dashed #64748b;padding:12px;height:130px;text-align:center;vertical-align:middle;font-size:14pt;font-weight:bold}' +
-    'td.pusat{border:3px solid ' + t.utama + ';background:' + t.terang + ';color:' + t.utama + ';text-align:center;font-weight:bold;font-size:15pt;padding:10px}td.panah{border:0;text-align:center;font-size:16pt;color:' + t.utama + '}td.cb{width:33%;vertical-align:top;border:2px solid ' + t.utama + ';padding:0}' +
-    'td.cg{width:55%;border:0;padding:0 8px 0 0;vertical-align:top}td.ct{border:0;vertical-align:top;padding:4px 0 0 8px}table.cerita{margin-bottom:12px;page-break-inside:avoid}' +
-    'p.slogan{text-align:center;font-size:14pt;font-weight:bold;color:' + t.utama + ';margin:8px 0}div.penutup{background:' + t.terang + ';color:' + t.utama + ';font-weight:bold;text-align:center;padding:8px;margin-top:10px}span.ide{font-style:italic;font-size:9.5pt}' +
-    'p.label{font-weight:bold;color:' + t.utama + ';margin:6px 0 2px}table.kunci td{border:1px solid #475569;padding:5px 8px}';
-}
-
-function bagianMedia(d) {
-  return (d.bagian || []).filter(function (b) { return b && (String(b.judul || '').trim() || String(b.isi || '').trim()); });
-}
-
-function htmlDokumenMedia(d, s, mode) {
-  s = s || {};
-  const jenis = d.jenis || 'Presentasi';
-  const ragam = RAGAM_MEDIA[jenis] || 'slide';
-  const nama = NAMA_BAGIAN_MEDIA[jenis] || 'Bagian';
-  const t = TEMA_LKM[d.tema] || TEMA_LKM['Biru Ceria'];
-  const items = bagianMedia(d);
-  const judul = d.judul || ('Media ' + jenis + ' ' + (d.mapel || '') + ' Kelas ' + (d.kelas || '') + ' - ' + (d.materi || ''));
-  let no = 0;
-  const bag = function (j, isi) { no++; return '<table class="bag"><tr><td class="no">' + no + '</td><td class="tt">' + esc(j) + '</td></tr></table>' + isi; };
-  const ilu = function (ide, tinggi) {
-    return d.ruang_ilustrasi ? '<table class="gambar"><tr><td style="height:' + (tinggi || 60) + 'px">' + (ide ? '<span class="ide">Ide gambar: ' + esc(ide) + '</span>' : 'Ruang ilustrasi') + '</td></tr></table>' : '';
-  };
-  const poin = function (x) { const b = barisLkm(x); return b.length > 1 ? '<ul>' + b.map(function (y) { return '<li>' + esc(y) + '</li>'; }).join('') + '</ul>' : b.length ? '<p>' + esc(b[0]) + '</p>' : ''; };
-  const kotak = function (label, teks) { return teks ? '<p class="label">' + esc(label) + '</p><table class="kotak"><tr><td>' + teksKeHtml(teks) + '</td></tr></table>' : ''; };
-  const pantik = barisLkm(d.pemantik);
-  const kotakPemantik = pantik.length ? '<p class="label">Pertanyaan pemantik</p><table class="kotak"><tr><td><ul>' + pantik.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></td></tr></table>' : '';
-
-  const kepala = htmlKopSekolah(s) + '<table class="judul"><tr><td class="u">' + (mode === 'kunci' ? 'KUNCI JAWABAN KUIS' : 'MEDIA PEMBELAJARAN') + '</td></tr><tr><td class="j">' + esc(judul) + '</td></tr>' +
-    '<tr><td class="jn">' + esc(String(jenis).toUpperCase()) + (d.mapel ? ' · ' + esc(d.mapel) : '') + (d.kelas ? ' · KELAS ' + esc(d.kelas) : '') + '</td></tr></table>';
-
-  const kisi = function (isiHtml) {   // grid dua kolom
-    let h = '<table class="panel">';
-    for (let i = 0; i < isiHtml.length; i += 2) h += '<tr>' + isiHtml[i] + (isiHtml[i + 1] || '<td style="border:0"></td>') + '</tr>';
-    return h + '</table>';
-  };
-
-  let isi = '';
-  if (ragam === 'slide') {
-    isi = kotak('Pengantar', d.pengantar) + kotakPemantik + '<p class="label">&nbsp;</p>' +
-      items.map(function (b, i) {
-        return '<table class="slide"><tr><td class="sh"><span class="sn">' + esc(nama) + ' ' + (i + 1) + '</span>' + esc(b.judul) + '</td></tr><tr><td class="sb">' + poin(b.isi) + ilu(b.ide) + '</td></tr></table>';
-      }).join('') + (d.penutup ? '<div class="penutup">' + esc(d.penutup) + '</div>' : '');
-  } else if (ragam === 'dokumen') {
-    isi = (d.pengantar ? bag('Pengantar', teksKeHtml(d.pengantar)) : '') + (pantik.length ? bag('Pertanyaan Pemantik', '<ul>' + pantik.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>') : '') +
-      items.map(function (b) { return bag(b.judul || nama, teksKeHtml(b.isi) + ilu(b.ide, 50)); }).join('') + (d.penutup ? bag('Kesimpulan', teksKeHtml(d.penutup)) : '');
-  } else if (ragam === 'panel' || ragam === 'poster') {
-    const panel = items.map(function (b) { return '<td class="pn"><div class="ph">' + esc(b.judul) + '</div><div class="pb">' + poin(b.isi) + ilu(b.ide, ragam === 'poster' ? 80 : 60) + '</div></td>'; });
-    isi = (ragam === 'poster' ? (d.pengantar ? '<p class="slogan">' + esc(d.pengantar) + '</p>' : '') + (d.ruang_ilustrasi ? '<table class="gambar"><tr><td style="height:200px">Ruang ilustrasi utama poster</td></tr></table>' : '') + '<p class="label">&nbsp;</p>'
-      : kotak('Pengantar', d.pengantar) + kotakPemantik + '<p class="label">&nbsp;</p>') + kisi(panel) + (d.penutup ? '<div class="penutup">' + esc(d.penutup) + '</div>' : '');
-  } else if (ragam === 'kartu') {
-    isi = '<p class="label">Gunting sepanjang garis putus-putus.</p>' + kisi(items.map(function (b, i) { return '<td class="kt"><span class="kj">' + (i + 1) + '. ' + esc(b.judul) + '</span>' + poin(b.isi) + '</td>'; }));
-  } else if (ragam === 'flashcard') {
-    isi = '<p class="label">SISI DEPAN</p>' + kisi(items.map(function (b, i) { return '<td class="fk">' + (i + 1) + '. ' + esc(b.judul) + '</td>'; })) +
-      '<div style="page-break-before:always"></div><p class="label">SISI BELAKANG (urutan sama dengan sisi depan; cetak bolak-balik atau tempel di belakang kartu)</p>' +
-      kisi(items.map(function (b, i) { return '<td class="fk" style="font-size:11pt;font-weight:normal">' + (i + 1) + '. ' + esc(String(b.isi || '').replace(/\n+/g, '; ')) + '</td>'; }));
-  } else if (ragam === 'peta') {
-    let h = '<table class="peta" style="margin-top:10px"><tr><td class="pusat" colspan="3">' + esc(d.materi || judul) + '</td></tr><tr><td class="panah" colspan="3">&darr;</td></tr>';
-    for (let i = 0; i < items.length; i += 3) {
-      h += '<tr>';
-      for (let j = i; j < i + 3; j++) {
-        const b = items[j];
-        h += b ? '<td class="cb"><div class="ph" style="background:' + t.terang + ';color:' + t.utama + '">' + esc(b.judul) + '</div><div class="pb">' + poin(b.isi) + '</div></td>' : '<td style="border:0"></td>';
-      }
-      h += '</tr><tr><td colspan="3" style="border:0;height:8px"></td></tr>';
-    }
-    isi = h + '</table>';
-  } else if (ragam === 'cerita') {
-    isi = kotak('Pengantar', d.pengantar) + '<p class="label">&nbsp;</p>' + items.map(function (b, i) {
-      return '<table class="cerita"><tr><td class="cg"><table class="gambar"><tr><td style="height:120px">' + (b.ide ? '<span class="ide">Ide gambar: ' + esc(b.ide) + '</span>' : 'Ruang gambar') + '</td></tr></table></td>' +
-        '<td class="ct"><span class="kj" style="font-weight:bold;color:' + t.utama + '">' + (i + 1) + '. ' + esc(b.judul) + '</span>' + teksKeHtml(b.isi) + '</td></tr></table>';
-    }).join('') + (d.penutup ? '<div class="penutup">' + esc(d.penutup) + '</div>' : '');
-  } else if (ragam === 'kuis') {
-    if (mode === 'kunci') {
-      isi = '<table class="kunci"><tr><td style="width:8%"><b>No</b></td><td><b>Pertanyaan</b></td><td style="width:35%"><b>Jawaban</b></td></tr>' +
-        items.map(function (b, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(b.judul) + '</td><td>' + esc(String(b.isi || '').replace(/\n+/g, '; ')) + '</td></tr>'; }).join('') + '</table>';
-    } else {
-      isi = '<table class="idn"><tr><td class="l">Nama murid</td><td colspan="3">&nbsp;</td></tr><tr><td class="l">Kelas</td><td class="v">' + esc(d.kelas || '') + '&nbsp;</td><td class="l">Hari / tanggal</td><td class="v">&nbsp;</td></tr></table>' +
-        (d.pengantar ? '<p class="label">Petunjuk</p><p>' + esc(d.pengantar) + '</p>' : '') +
-        items.map(function (b, i) { return '<table class="soal"><tr><td class="ns">' + (i + 1) + '</td><td class="isi">' + esc(b.judul) + htmlGaris(2) + '</td></tr></table>'; }).join('');
-    }
-  }
-  return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Media ' + esc(d.mapel || '') + '</title><style>' + CSS_DOKUMEN + cssMedia(d) + '</style></head><body>' + kepala + isi + '</body></html>';
-}
-
-// Mode tayang: slide interaktif (panah / tombol / klik kartu). Skrip hanya berjalan di iframe ber-sandbox pada layar guru.
-function htmlTayangMedia(d) {
-  const t = TEMA_LKM[d.tema] || TEMA_LKM['Biru Ceria'];
-  const balik = ['Kartu Belajar', 'Flashcard', 'Kuis'].indexOf(d.jenis) >= 0;
-  const layar = [{ t: d.judul || ('Media ' + (d.materi || '')), i: [d.mapel, d.kelas ? 'Kelas ' + d.kelas : '', d.materi].filter(Boolean).join(' · ') + (d.pengantar ? '\n\n' + d.pengantar : ''), c: 1 }];
-  const pantik = barisLkm(d.pemantik);
-  if (pantik.length) layar.push({ t: 'Pertanyaan pemantik', i: pantik.map(function (x) { return '• ' + x; }).join('\n') });
-  bagianMedia(d).forEach(function (b) { layar.push({ t: b.judul, i: b.isi, f: balik ? 1 : 0 }); });
-  if (d.penutup) layar.push({ t: 'Penutup', i: d.penutup });
-  const data = JSON.stringify(layar).replace(/</g, '\\u003c');
-  return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' +
-    '*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:' + t.terang + ';color:#0f172a;height:100vh;display:flex;flex-direction:column}' +
-    '#k{flex:1;margin:14px;background:#fff;border:4px solid ' + t.utama + ';border-radius:18px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;cursor:pointer;overflow:auto}' +
-    '#j{font-size:clamp(24px,5vw,44px);font-weight:bold;color:' + t.utama + ';margin:0 0 14px}#i{font-size:clamp(17px,3vw,28px);line-height:1.5;white-space:pre-wrap;max-width:900px}#p{font-size:14px;color:#64748b;margin-top:16px}' +
-    '#n{display:flex;gap:10px;align-items:center;justify-content:center;padding:0 14px 14px}button{font:inherit;font-size:16px;padding:10px 22px;border:0;border-radius:12px;background:' + t.utama + ';color:#fff;cursor:pointer}button:disabled{opacity:.4}#h{min-width:70px;text-align:center;color:#334155}' +
-    '</style></head><body><div id="k"><h1 id="j"></h1><div id="i"></div><div id="p"></div></div><div id="n"><button id="b">&larr; Kembali</button><span id="h"></span><button id="m">Lanjut &rarr;</button></div>' +
-    '<script>var L=' + data + ',x=0,o=false;function g(){var s=L[x],a=document.getElementById("j"),b=document.getElementById("i"),c=document.getElementById("p");' +
-    'a.textContent=s.t||"";if(s.f&&!o){b.textContent="";c.textContent="Klik kartu atau tekan Spasi untuk melihat jawaban"}else{b.textContent=s.i||"";c.textContent=s.f?"Klik lagi untuk kembali ke pertanyaan":""}' +
-    'document.getElementById("h").textContent=(x+1)+" / "+L.length;document.getElementById("b").disabled=x===0;document.getElementById("m").disabled=x===L.length-1}' +
-    'function m(d){var y=x+d;if(y<0||y>=L.length)return;x=y;o=false;g()}function f(){if(L[x].f){o=!o;g()}}' +
-    'document.getElementById("b").onclick=function(e){e.stopPropagation();m(-1)};document.getElementById("m").onclick=function(e){e.stopPropagation();m(1)};document.getElementById("k").onclick=f;' +
-    'document.onkeydown=function(e){if(e.key==="ArrowRight")m(1);else if(e.key==="ArrowLeft")m(-1);else if(e.key===" "||e.key==="Enter"){e.preventDefault();f()}};g();<\/script></body></html>';
 }
 
 // ---------- Editor ----------
@@ -198,6 +82,7 @@ async function editorMedia(root, param, rpmAwal) {
       d = Object.assign({}, NILAI_AWAL_MEDIA, isi);
       KOLOM_MEDIA.forEach(function (k) { d[k] = row[k]; });
       d.sumber_judul = row.sumber_judul || '';
+      if (d.jenis === 'Flashcard') d.jenis = 'Kartu Belajar';
       if (d.sumber_id && d.sumber_judul === '(RPM sumber sudah dihapus)') { sumberHilang = true; d.sumber_id = ''; d.sumber_judul = ''; }
     } catch (err) {
       root.innerHTML = '<div class="kartu">' + htmlGalat(err.message) + '<p style="text-align:center;padding-bottom:20px"><a class="btn btn-garis" href="#/media">Kembali ke daftar media</a></p></div>';
@@ -214,13 +99,16 @@ async function editorMedia(root, param, rpmAwal) {
     '<span class="chip" id="status-simpan">' + (id ? 'Tersimpan' : 'Belum disimpan') + '</span></div>' +
     '<div class="banner-tahap" id="info-ai" hidden><div class="titik">' + ikon('sparkles') + '</div><div><h4>Isi dari AI belum diperiksa</h4><p>Periksa kebenaran isi, kesesuaian dengan kelas, dan ide gambar, lalu simpan.</p></div></div>' +
     '<form id="form-media" novalidate>' +
+    '<div id="blok-interaktif" hidden><section class="kartu bagian-form"><div class="kartu-isi" style="text-align:center;padding:36px 20px"><h3>Materi Interaktif</h3>' +
+    '<p style="margin:8px 0 18px">Tidak perlu mengisi apa pun. Buka ruang web edukatif untuk memilih materi interaktif.</p>' +
+    '<a class="btn btn-utama" href="' + LINK_RUANG_EDUKASI + '" target="_blank" rel="noopener">' + ikon('external-link') + ' Masuk Ruang Web Edukatif</a></div></section></div>' +
     htmlBagianForm('presentation', 'Sumber dan Identitas', 'Pilih RPM agar data terisi otomatis, atau isi manual.', '<div class="form-grid">' + htmlSumberRpm(d) + FIELD_MEDIA.identitas.map(function (f) { return htmlFieldMedia(f, d); }).join('') + '</div>') +
     htmlBagianForm('sparkles', 'Arahan untuk AI', 'AI menyusun draf dari identitas di atas. Anda yang memeriksa dan menyimpan.', grid(FIELD_MEDIA.ai),
       '<div class="ai-bar"><button type="button" class="btn btn-garis btn-kecil" id="ai-draf">' + ikon('sparkles') + ' Susun media dengan AI</button><span class="hint">Bisa memakan waktu hingga satu menit.</span></div>') +
     htmlBagianForm('pencil-line', 'Isi Media', 'Pengantar, bagian-bagian media, dan penutup.',
-      grid(FIELD_MEDIA.teks) + '<div class="item-judul"><h4 id="judul-bagian">Bagian</h4></div><div id="daftar-bagian"></div>' +
+      grid(FIELD_MEDIA.teks) + '<div class="item-judul"><h4 id="judul-bagian">Bagian</h4></div><p class="hint" id="petunjuk-isi"></p>' +
+      '<p id="bar-gambar" hidden><button type="button" class="btn btn-garis btn-kecil" id="semua-gambar">' + ikon('images') + ' Buat semua gambar dengan AI</button> <span class="hint">Memakai penyedia gambar di menu Pengaturan.</span></p><div id="daftar-bagian"></div>' +
       '<p style="margin:12px 0"><button type="button" class="btn btn-garis" id="tambah-bagian">' + ikon('plus') + ' <span id="teks-tambah">Tambah bagian</span></button></p>' + grid(FIELD_MEDIA.penutup)) +
-    htmlBagianForm('palette', 'Tampilan', 'Warna dan ruang ilustrasi. Pembuatan gambar belum otomatis: gunakan ruang ilustrasi dan ide gambar.', grid(FIELD_MEDIA.tampilan)) +
     htmlStatusDokumen(d, 'memiliki minimal satu bagian, tahun pelajaran, dan semester') +
     '<div class="aksi-form">' +
     '<a class="btn btn-garis" href="#/media">Kembali</a>' +
@@ -228,7 +116,7 @@ async function editorMedia(root, param, rpmAwal) {
     '<button type="button" class="btn btn-garis" id="b-tayang">' + ikon('monitor-play') + ' Tayangkan</button>' +
     '<button type="button" class="btn btn-garis" id="b-pratinjau">' + ikon('eye') + ' Pratinjau</button>' +
     '<button type="button" class="btn btn-garis" id="b-cetak">' + ikon('printer') + ' Cetak</button>' +
-    '<button type="button" class="btn btn-garis" id="b-pdf">' + ikon('file-down') + ' Unduh PDF</button>' +
+    '<button type="button" class="btn btn-garis" id="b-pdf">' + ikon('file-down') + ' Simpan PDF</button>' +
     (id ? '<button type="button" class="btn btn-garis" id="b-gandakan">' + ikon('copy') + ' Gandakan</button><button type="button" class="btn btn-garis" id="b-hapus" style="color:var(--merah-700)">' + ikon('trash-2') + ' Hapus</button>' : '') +
     '<button type="submit" class="btn btn-utama" id="b-simpan">' + ikon('save') + ' Simpan</button></div></form>';
   muatIkon();
@@ -249,26 +137,90 @@ async function editorMedia(root, param, rpmAwal) {
   form.addEventListener('change', tandaiUbah);
 
   // ----- Daftar bagian -----
+  const jenisKini = function () { return $f('jenis').value; };
+  const baris = function (b, k, label, maks) { return '<div class="field"><label>' + label + '</label><input class="input" data-k="' + k + '" maxlength="' + maks + '" value="' + esc(b[k] || '') + '"></div>'; };
   const daftar = buatDaftarItem({
     el: root.querySelector('#daftar-bagian'), saatUbah: tandaiUbah, maks: 20,
-    baru: function () { return { judul: '', isi: '', ide: '' }; },
+    baru: function () { return salinBagianMedia({}); },
     html: function (b, i) {
-      const jenis = $f('jenis').value;
+      const jenis = jenisKini();
+      const tata = TATA_MEDIA[jenis];
+      const src = b.g ? ilustrasiAman(GALERI_CACHE[b.g]) : '';
       return '<div class="item-kartu" data-i="' + i + '"><div class="item-kepala"><strong>' + esc(NAMA_BAGIAN_MEDIA[jenis] || 'Bagian') + ' ' + (i + 1) + '</strong>' + htmlAksiItem() + '</div><div class="form-grid">' +
-        '<div class="field penuh"><label>' + (jenis === 'Kuis' ? 'Pertanyaan' : 'Judul') + '</label><input class="input" data-k="judul" maxlength="120" value="' + esc(b.judul) + '"></div>' +
-        '<div class="field penuh"><label>' + esc(LABEL_ISI_MEDIA[jenis] || 'Isi') + '</label><textarea class="textarea" data-k="isi" rows="3" maxlength="600">' + esc(b.isi) + '</textarea></div>' +
-        '<div class="field penuh"><label>Ide ilustrasi / prompt gambar <span class="opsional">(opsional)</span></label><input class="input" data-k="ide" maxlength="200" value="' + esc(b.ide) + '"></div></div></div>';
+        '<div class="field penuh"><label>' + (jenis === 'Kuis' ? 'Pertanyaan' : 'Judul') + '</label><input class="input" data-k="judul" maxlength="160" value="' + esc(b.judul) + '"></div>' +
+        (tata ? '<div class="field"><label>Tata letak</label><select class="pilih" data-k="tata" data-ulang>' + tata.map(function (t) { return '<option' + ((b.tata || tata[0]) === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>' : '') +
+        (jenis === 'Presentasi' ? baris(b, 'label', 'Label kecil di atas judul', 40) : '') +
+        (jenis === 'Peta Konsep' ? baris(b, 'label', 'Kata penghubung (mis. terdiri dari)', 30) : '') +
+        (jenis === 'Kartu Belajar' ? baris(b, 'label', 'Kategori kartu', 40) + baris(b, 'petunjuk', 'Petunjuk (sisi depan)', 160) + baris(b, 'fakta', 'Fakta / bandingkan (sisi belakang)', 160) : '') +
+        '<div class="field penuh"><label>' + esc(LABEL_ISI_MEDIA[jenis] || 'Isi') + '</label><textarea class="textarea" data-k="isi" rows="4" maxlength="1500">' + esc(b.isi) + '</textarea></div>' +
+        (JENIS_BERGAMBAR.indexOf(jenis) >= 0 ? '<div class="field penuh"><label>Deskripsi gambar <span class="opsional">(untuk AI, tanpa tulisan di gambar)</span></label><input class="input" data-k="ide" maxlength="300" value="' + esc(b.ide) + '">' +
+          (b.g ? (src ? '<img src="' + src + '" alt="" style="max-width:220px;border-radius:10px;margin-top:8px;display:block">' : '<p class="hint">Gambar tersimpan sedang dimuat…</p>') : '') +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn btn-garis btn-kecil" data-gambar="ai">' + ikon('sparkles') + (b.g ? ' Buat ulang' : ' Buat gambar AI') + '</button>' +
+          '<label class="btn btn-garis btn-kecil">' + ikon('upload') + ' Unggah gambar<input type="file" accept="image/png,image/jpeg,image/webp" data-gambar="unggah" hidden></label>' +
+          (b.g ? '<button type="button" class="btn btn-garis btn-kecil" data-gambar="hapus">' + ikon('trash-2') + ' Hapus gambar</button>' : '') + '</div></div>' : '') +
+        '</div></div>';
     }
   });
-  daftar.atur((d.bagian || []).map(function (b) { return { judul: b.judul || '', isi: b.isi || '', ide: b.ide || '' }; }));
+  function muatPratinjauGambar() {
+    daftar.ambil().forEach(function (b) {
+      if (b.g && !GALERI_CACHE[b.g]) muatDataGambar(b.g).then(function () { daftar.gambar(); }).catch(function () {});
+    });
+  }
+  daftar.atur((d.bagian || []).map(salinBagianMedia));
+  muatPratinjauGambar();
   root.querySelector('#tambah-bagian').addEventListener('click', function () { daftar.tambah(); });
 
+  // ----- Gambar tiap bagian: dibuat AI atau diunggah -----
+  async function pasangGambar(item, sumberGambar) {
+    const kecil = await kecilkanGambar(sumberGambar);
+    item.g = await unggahGambarLkm(kecil);
+    daftar.gambar();
+    tandaiUbah();
+  }
+  async function buatGambar(item) {
+    const deskripsi = String(item.ide || item.judul || '').trim();
+    if (deskripsi.length < 5) { toast('Tulis deskripsi gambar terlebih dahulu.', 'galat'); return false; }
+    const h = await Api.panggil('aiGambar', { prompt: deskripsi }, { timeout: 150000 });
+    if (!h.ok) { toast(h.pesan, 'galat'); return false; }
+    try { await pasangGambar(item, 'data:' + h.data.mime + ';base64,' + h.data.base64); return true; } catch (err) { toast(err.message, 'galat'); return false; }
+  }
+  const itemDari = function (el) { return daftar.ambil()[Number(el.closest('[data-i]').dataset.i)]; };
+  root.querySelector('#daftar-bagian').addEventListener('click', async function (e) {
+    const t = e.target.closest('button[data-gambar]');
+    if (!t) return;
+    const item = itemDari(t);
+    if (t.dataset.gambar === 'hapus') { item.g = ''; daftar.gambar(); tandaiUbah(); return; }
+    await denganLoading(t, function () { return buatGambar(item); });
+  });
+  root.querySelector('#daftar-bagian').addEventListener('change', async function (e) {
+    if (e.target.dataset.gambar !== 'unggah' || !e.target.files[0]) return;
+    try { await pasangGambar(itemDari(e.target), e.target.files[0]); } catch (err) { toast(err.message, 'galat'); }
+  });
+  root.querySelector('#semua-gambar').addEventListener('click', async function (e) {
+    const kosong = daftar.ambil().filter(function (b) { return !b.g; });
+    if (!kosong.length) { toast('Semua bagian sudah bergambar.', 'info'); return; }
+    await denganLoading(e.currentTarget, async function () {
+      for (let i = 0; i < kosong.length; i++) {
+        if (!(await buatGambar(kosong[i]))) break;
+      }
+    });
+  });
+
   function perbaruiJenis() {
-    const jenis = $f('jenis').value;
+    const jenis = jenisKini();
+    const interaktif = jenis === 'Materi Interaktif';
+    root.querySelector('#blok-interaktif').hidden = !interaktif;
+    // Materi Interaktif tidak punya isian: sembunyikan semua kecuali pilihan jenis media.
+    form.querySelectorAll('section.bagian-form').forEach(function (el, i) { if (i > 1) el.style.display = interaktif ? 'none' : ''; });
+    $f('jenis').closest('.form-grid').querySelectorAll(':scope > .field').forEach(function (el) { el.style.display = interaktif && !el.contains($f('jenis')) ? 'none' : ''; });
+    form.querySelectorAll('.aksi-form > :not(a)').forEach(function (el) { if (el.id !== 'b-hapus' && el.id !== 'pilih-dok') el.style.display = interaktif ? 'none' : ''; });
     root.querySelector('#judul-bagian').textContent = (NAMA_BAGIAN_MEDIA[jenis] || 'Bagian') + ' media';
     root.querySelector('#teks-tambah').textContent = 'Tambah ' + (NAMA_BAGIAN_MEDIA[jenis] || 'bagian').toLowerCase();
-    root.querySelector('#pilih-dok').hidden = jenis !== 'Kuis';
-    root.querySelector('#b-tayang').hidden = !jenis;
+    root.querySelector('#petunjuk-isi').textContent = PETUNJUK_ISI_MEDIA[jenis] || '';
+    root.querySelector('#bar-gambar').hidden = JENIS_BERGAMBAR.indexOf(jenis) < 0;
+    const pilih = root.querySelector('#pilih-dok');
+    pilih.hidden = jenis !== 'Kuis';
+    pilih.style.display = jenis === 'Kuis' ? '' : 'none';
     daftar.gambar();
   }
   $f('jenis').addEventListener('change', perbaruiJenis);
@@ -295,7 +247,7 @@ async function editorMedia(root, param, rpmAwal) {
     const o = {};
     ids.forEach(function (k) { const el = $f(k); o[k] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
     o.status = $f('status').value;
-    o.bagian = daftar.ambil().map(function (b) { return { judul: String(b.judul).trim(), isi: String(b.isi).trim(), ide: String(b.ide).trim() }; })
+    o.bagian = daftar.ambil().map(salinBagianMedia)
       .filter(function (b) { return b.judul || b.isi; });
     return o;
   }
@@ -369,29 +321,33 @@ async function editorMedia(root, param, rpmAwal) {
 
   function peringatIdentitas() { if (!(Aplikasi.pengaturan || {}).nama_sekolah) toast('Lengkapi nama sekolah di Pengaturan agar header terisi.', 'info'); }
   const mode = function () { return $f('jenis').value === 'Kuis' && root.querySelector('#pilih-dok').value === 'kunci' ? 'kunci' : ''; };
-  const htmlSaatIni = function () { return htmlDokumenMedia(ambilNilai(), Aplikasi.pengaturan, mode()); };
+  const htmlSaatIni = async function () { const o = ambilNilai(); return htmlDokumenMedia(o, Aplikasi.pengaturan, mode(), await petaGambarMedia(o)); };
 
   form.addEventListener('submit', function (e) { e.preventDefault(); simpan(); });
-  root.querySelector('#b-pratinjau').addEventListener('click', function () { peringatIdentitas(); pratinjauDokumen('Pratinjau media', htmlSaatIni()); });
-  root.querySelector('#b-cetak').addEventListener('click', function () { peringatIdentitas(); cetakHtml(htmlSaatIni()); });
-  root.querySelector('#b-tayang').addEventListener('click', function () {
-    const o = ambilNilai();
-    if (!o.bagian.length) { toast('Tambahkan minimal satu bagian terlebih dahulu.', 'galat'); return; }
-    const m = bukaModal({ judul: 'Mode tayang', isi: '<iframe class="pratinjau tayang" title="Mode tayang" sandbox="allow-scripts"></iframe>', lebar: true, aksi: [{ label: 'Tutup', kelas: 'btn-garis', saatKlik: function (k) { k.tutup(); } }] });
-    m.el.querySelector('.modal').classList.add('pratinjau-modal');
-    m.el.querySelector('iframe').srcdoc = htmlTayangMedia(o);
+  const adaIsi = function () { if (ambilNilai().bagian.length) return true; toast('Tambahkan minimal satu bagian terlebih dahulu.', 'galat'); return false; };
+  root.querySelector('#b-pratinjau').addEventListener('click', async function (e) {
+    if (!adaIsi()) return;
+    await denganLoading(e.currentTarget, async function () { pratinjauDokumen('Pratinjau media', await htmlSaatIni()); });
+  });
+  root.querySelector('#b-cetak').addEventListener('click', async function (e) {
+    if (!adaIsi()) return;
+    await denganLoading(e.currentTarget, async function () { cetakHtml(await htmlSaatIni()); });
   });
   root.querySelector('#b-pdf').addEventListener('click', async function (e) {
-    const tombol = e.currentTarget;
-    if (dirty || !id) { if (!(await simpan())) return; }
-    peringatIdentitas();
-    const html = htmlSaatIni();
-    if (html.length > 100000) { toast('Dokumen terlalu besar untuk dibuat PDF di server. Kurangi isi, atau gunakan Cetak lalu "Simpan sebagai PDF".', 'galat'); return; }
-    await denganLoading(tombol, async function () {
-      const h = await Api.panggil('pdfDokumen', { kategori: 'media', id: id, html: html, varian: mode() ? 'Kunci Jawaban' : '' }, { timeout: 120000 });
-      if (!h.ok) { toast(h.pesan, 'galat'); return; }
-      unduhBase64(h.data.nama, h.data.base64);
-      toast('PDF diunduh dan disimpan di Google Drive.', 'sukses');
+    if (!adaIsi()) return;
+    toast('Di jendela cetak, pilih Tujuan "Simpan sebagai PDF" dan centang "Grafik latar belakang".', 'info');
+    await denganLoading(e.currentTarget, async function () { cetakHtml(await htmlSaatIni()); });
+  });
+  root.querySelector('#b-tayang').addEventListener('click', async function (e) {
+    if (!adaIsi()) return;
+    await denganLoading(e.currentTarget, async function () {
+      const o = ambilNilai();
+      const peta = await petaGambarMedia(o);
+      const m = bukaModal({ judul: 'Mode tayang', isi: '<iframe class="pratinjau tayang" title="Mode tayang" sandbox="allow-scripts" allowfullscreen></iframe>', lebar: true, aksi: [
+        { label: 'Layar penuh', kelas: 'btn-garis', saatKlik: function (k) { const f = k.el.querySelector('iframe'); if (f.requestFullscreen) f.requestFullscreen(); } },
+        { label: 'Tutup', kelas: 'btn-garis', saatKlik: function (k) { k.tutup(); } }] });
+      m.el.querySelector('.modal').classList.add('pratinjau-modal');
+      m.el.querySelector('iframe').srcdoc = htmlTayangMedia(o, peta);
     });
   });
   if (id) {
@@ -427,7 +383,7 @@ async function editorMedia(root, param, rpmAwal) {
       const h = await Api.panggil('aiMedia', { tugas: 'draf', masukan: masukan }, { timeout: 120000 });
       if (!h.ok) { toast(h.pesan, 'galat'); return; }
       ID_TEKS_MEDIA.forEach(function (k) { $f(k).value = h.data[k] || ''; });
-      daftar.atur(h.data.bagian.map(function (b) { return { judul: b.judul || '', isi: b.isi || '', ide: b.ide || '' }; }));
+      daftar.atur(h.data.bagian.map(salinBagianMedia));
       root.querySelector('#info-ai').hidden = false;
       tandaiUbah();
       toast('Draf AI sudah masuk. Periksa dan sesuaikan dengan kelas Anda.', 'sukses');

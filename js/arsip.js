@@ -21,8 +21,9 @@ async function siapkanCetakArsip(kat, id) {
   if (kat === 'laporan') return buka('Pratinjau laporan', htmlDokumenLaporan(Object.assign(gabung({}, KOLOM_LAPORAN), { hasil: isi.hasil || null }), s));
   if (kat === 'media') {
     const d = gabung({}, KOLOM_MEDIA);
-    const hasil = buka('Pratinjau media', htmlDokumenMedia(d, s, ''));
-    if (d.jenis === 'Kuis') hasil.alt = [{ label: 'Kunci jawaban', html: htmlDokumenMedia(d, s, 'kunci') }];
+    const peta = await petaGambarMedia(d);
+    const hasil = buka('Pratinjau media', htmlDokumenMedia(d, s, '', peta));
+    if (d.jenis === 'Kuis') hasil.alt = [{ label: 'Kunci jawaban', html: htmlDokumenMedia(d, s, 'kunci', peta) }];
     return hasil;
   }
   if (kat === 'asesmen') {
