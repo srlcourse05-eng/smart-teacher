@@ -26,12 +26,23 @@ button { font-family: inherit; }
 i[data-lucide], svg.lucide { width: 18px; height: 18px; flex: none; stroke-width: 2; }
 
 /* ---------- Login ---------- */
-.login { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px;
-  background: radial-gradient(1200px 600px at 10% -10%, #bfdbfe 0, transparent 60%), radial-gradient(900px 500px at 110% 110%, #fde68a 0, transparent 55%), var(--latar); }
+.login { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 20px 20px 10px; overflow: auto;
+  background: #9fd4fc url(../img/latar.jpg) center bottom / cover no-repeat; }
+.login .login-kartu { margin: auto 0; flex: none; }
+.login .kredit { flex: none; padding: 6px 16px; border-radius: 999px; background: rgba(255, 255, 255, .92); color: var(--biru-900); }
+.kredit { text-align: center; font-size: 12.5px; font-weight: 600; color: var(--abu-500); }
+.konten > .halaman { flex: 1 0 auto; }
+.konten > .kredit { padding: 14px 16px 18px; border-top: 1px solid var(--abu-200); }
+/* HP / layar tegak: versi latar tegak agar globe dan sekolah tetap terlihat */
+@media (max-aspect-ratio: 1/1) { .login { background-image: url(../img/latar-hp.jpg); } }
+/* IFP / layar besar: kartu login diperbesar agar terbaca dari jauh */
+@media (min-width: 1800px) and (min-height: 950px) { .login .login-kartu, .login .kredit { zoom: 1.3; } }
+@media (min-width: 3000px) and (min-height: 1600px) { .login .login-kartu, .login .kredit { zoom: 2.5; } }
+@media (max-height: 520px) { .login .login-kartu { padding: 18px 22px; } .login .login-merek { margin-bottom: 10px; } .login p.sub { display: none; } }
+@media print { .kredit { display: none; } }
 .login-kartu { width: 100%; max-width: 420px; background: var(--permukaan); border-radius: 22px; padding: 34px 30px; box-shadow: var(--bayangan-besar); }
 .login-merek { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
-.logo-kotak { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; color: var(--biru-900); background: linear-gradient(135deg, #fcd34d, var(--kuning-500)); flex: none; }
-.logo-kotak i { width: 26px; height: 26px; }
+.logo-kotak { width: 52px; height: 52px; object-fit: contain; flex: none; filter: drop-shadow(0 3px 6px rgba(15, 23, 42, .25)); }
 .login-merek strong { display: block; font-size: 19px; letter-spacing: .02em; }
 .login-merek span { font-size: 12.5px; color: var(--abu-500); }
 .login h1 { font-size: 22px; margin-bottom: 6px; }

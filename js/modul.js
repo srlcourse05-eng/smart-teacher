@@ -8,6 +8,39 @@ function badgeStatus(status) {
   return '<span class="badge ' + (final ? 'final' : 'draft') + '">' + (final ? 'Final' : 'Draft') + '</span>';
 }
 
+// Alamat web yang diketik guru: hanya http/https; "https://" ditambahkan bila tidak ditulis.
+function tautanAman(teks) {
+  let t = String(teks || '').trim();
+  if (!t || /\s/.test(t)) return '';
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(t)) t = 'https://' + t;
+  try {
+    const u = new URL(t);
+    return (u.protocol === 'http:' || u.protocol === 'https:') && u.hostname.indexOf('.') > 0 ? u.href : '';
+  } catch (e) { return ''; }
+}
+
+function tautanMedia(row) {
+  let isi = {};
+  try { isi = JSON.parse(row.data_json || '{}'); } catch (e) { isi = {}; }
+  return isi.pilihan_link === 'sendiri' ? tautanAman(isi.tautan) : LINK_RUANG_EDUKASI;
+}
+
+// Tombol "Buka link" pada daftar media/arsip. Tab dibuka dulu (agar tidak diblokir), lalu alamat diambil.
+document.addEventListener('click', async function (e) {
+  const t = e.target.closest && e.target.closest('[data-buka-media]');
+  if (!t) return;
+  const tab = window.open('', '_blank');
+  if (tab) { tab.opener = null; tab.document.write('<p style="font-family:sans-serif;padding:20px">Membuka link…</p>'); }
+  try {
+    const url = tautanMedia((await Api.ambil('get', { kategori: 'media', id: t.dataset.bukaMedia })).data);
+    if (!url) throw new Error('Link belum diisi atau tidak valid.');
+    if (tab) tab.location.replace(url); else toast('Izinkan pop-up untuk situs ini, lalu klik lagi.', 'galat');
+  } catch (err) {
+    if (tab) tab.close();
+    toast(err.message, 'galat');
+  }
+});
+
 // Tautan ke berkas PDF yang pernah dibuat (hanya alamat https; dibuka di tab baru).
 function htmlTautanPdf(daftar) {
   return (daftar || []).map(function (b) {
@@ -22,6 +55,7 @@ function tabelDokumen(items, opsi) {
   opsi = opsi || {};
   const baris = items.map(function (d) {
     const ui = KATEGORI_UI[d.kategori] || { label: d.kategori };
+    const interaktif = d.kategori === 'media' && d.jenis === 'Materi Interaktif';
     const sub = [d.jenis, d.mapel, d.kelas ? 'Kelas ' + d.kelas : ''].filter(Boolean).join(' · ');
     return '<tr>' +
       (opsi.tampilKategori ? '<td data-label="Jenis"><span class="badge b-' + esc(d.kategori) + '">' + esc(ui.label) + '</span></td>' : '') +
@@ -30,7 +64,8 @@ function tabelDokumen(items, opsi) {
       '<td data-label="Diperbarui">' + esc(waktuRelatif(d.diperbarui)) + '</td>' +
       '<td class="aksi-sel">' +
       (opsi.pdf ? htmlTautanPdf(opsi.pdf[d.kategori + '|' + d.id]) : '') +
-      (opsi.cetak ? '<button type="button" class="btn-ikon" data-cetak="1" data-kat="' + esc(d.kategori) + '" data-id="' + esc(d.id) + '" title="Pratinjau dan cetak" aria-label="Pratinjau dan cetak">' + ikon('printer') + '</button>' : '') +
+      (interaktif ? '<button type="button" class="btn btn-utama btn-kecil" data-buka-media="' + esc(d.id) + '" title="Buka link materi">' + ikon('external-link') + ' Buka link</button>' : '') +
+      (opsi.cetak && !interaktif ? '<button type="button" class="btn-ikon" data-cetak="1" data-kat="' + esc(d.kategori) + '" data-id="' + esc(d.id) + '" title="Pratinjau dan cetak" aria-label="Pratinjau dan cetak">' + ikon('printer') + '</button>' : '') +
       (BISA_EDIT[d.kategori] ? '<a class="btn-ikon" href="#/' + esc(d.kategori) + '/' + encodeURIComponent(d.id) + '" title="Edit" aria-label="Edit">' + ikon('pencil') + '</a>' : '') +
       '<button type="button" class="btn-ikon" data-aksi="lihat" data-kat="' + esc(d.kategori) + '" data-id="' + esc(d.id) + '" title="Lihat detail" aria-label="Lihat detail">' + ikon('eye') + '</button>' +
       '<button type="button" class="btn-ikon" data-aksi="duplikat" data-kat="' + esc(d.kategori) + '" data-id="' + esc(d.id) + '" title="Gandakan" aria-label="Gandakan">' + ikon('copy') + '</button>' +
@@ -60,6 +95,10 @@ function htmlDetail(d) {
     let teks = d.data_json;
     try { teks = JSON.stringify(JSON.parse(d.data_json), null, 2); } catch (e) { /* tampilkan apa adanya */ }
     isi = '<div class="detail-isi"><strong>Isi dokumen</strong><pre>' + esc(teks) + '</pre></div>';
+  }
+  if (d.kategori === 'media' && d.jenis === 'Materi Interaktif') {
+    const url = tautanMedia(d);
+    isi = url ? '<p class="detail-isi"><strong>Link materi:</strong> <a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" style="word-break:break-all">' + esc(url) + '</a></p>' : '';
   }
   return '<p style="margin-bottom:14px"><span class="badge b-' + esc(d.kategori) + '">' + esc(ui.label || '') + '</span> ' + badgeStatus(d.status) + '</p>' +
     '<dl class="detail-grid">' + baris.map(function (b) { return '<dt>' + esc(b[0]) + '</dt><dd>' + esc(b[1]) + '</dd>'; }).join('') + '</dl>' + isi;

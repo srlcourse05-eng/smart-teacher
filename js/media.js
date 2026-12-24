@@ -99,10 +99,16 @@ async function editorMedia(root, param, rpmAwal) {
     '<span class="chip" id="status-simpan">' + (id ? 'Tersimpan' : 'Belum disimpan') + '</span></div>' +
     '<div class="banner-tahap" id="info-ai" hidden><div class="titik">' + ikon('sparkles') + '</div><div><h4>Isi dari AI belum diperiksa</h4><p>Periksa kebenaran isi, kesesuaian dengan kelas, dan ide gambar, lalu simpan.</p></div></div>' +
     '<form id="form-media" novalidate>' +
-    '<div id="blok-interaktif" hidden><section class="kartu bagian-form"><div class="kartu-isi" style="text-align:center;padding:36px 20px"><h3>Materi Interaktif</h3>' +
-    '<p style="margin:8px 0 18px">Tidak perlu mengisi apa pun. Buka ruang web edukatif untuk memilih materi interaktif.</p>' +
-    '<a class="btn btn-utama" href="' + LINK_RUANG_EDUKASI + '" target="_blank" rel="noopener">' + ikon('external-link') + ' Masuk Ruang Web Edukatif</a></div></section></div>' +
     htmlBagianForm('presentation', 'Sumber dan Identitas', 'Pilih RPM agar data terisi otomatis, atau isi manual.', '<div class="form-grid">' + htmlSumberRpm(d) + FIELD_MEDIA.identitas.map(function (f) { return htmlFieldMedia(f, d); }).join('') + '</div>') +
+    '<div id="blok-interaktif" hidden><section class="kartu bagian-form"><div class="kartu-isi">' +
+    '<h3>Link Materi Interaktif</h3><p class="hint" style="margin:4px 0 12px">Pilih sumber link, lalu tekan Simpan agar masuk Arsip.</p>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:10px 26px;margin-bottom:12px">' +
+    [['ruang', 'Link Ruang Web Edukasi'], ['sendiri', 'Isi link sendiri']].map(function (p) {
+      return '<label class="centang"><input type="radio" name="pilihan_link" value="' + p[0] + '"' + ((d.pilihan_link || 'ruang') === p[0] ? ' checked' : '') + '> <span>' + p[1] + '</span></label>';
+    }).join('') + '</div>' +
+    '<div class="field" id="w-tautan" hidden><label for="f-tautan">Link sendiri <span style="color:var(--merah-600)" aria-hidden="true">*</span></label>' +
+    '<input class="input" type="url" id="f-tautan" maxlength="1000" placeholder="https://contoh.com/materi" value="' + esc(d.tautan || '') + '"><p class="error-teks" id="g-tautan" style="color:var(--merah-700);font-size:13px" hidden></p></div>' +
+    '<p style="margin-top:14px"><a class="btn btn-garis" id="b-buka-link" target="_blank" rel="noopener noreferrer">' + ikon('external-link') + ' <span></span></a></p></div></section></div>' +
     htmlBagianForm('sparkles', 'Arahan untuk AI', 'AI menyusun draf dari identitas di atas. Anda yang memeriksa dan menyimpan.', grid(FIELD_MEDIA.ai),
       '<div class="ai-bar"><button type="button" class="btn btn-garis btn-kecil" id="ai-draf">' + ikon('sparkles') + ' Susun media dengan AI</button><span class="hint">Bisa memakan waktu hingga satu menit.</span></div>') +
     htmlBagianForm('pencil-line', 'Isi Media', 'Pengantar, bagian-bagian media, dan penutup.',
@@ -210,10 +216,14 @@ async function editorMedia(root, param, rpmAwal) {
     const jenis = jenisKini();
     const interaktif = jenis === 'Materi Interaktif';
     root.querySelector('#blok-interaktif').hidden = !interaktif;
-    // Materi Interaktif tidak punya isian: sembunyikan semua kecuali pilihan jenis media.
-    form.querySelectorAll('section.bagian-form').forEach(function (el, i) { if (i > 1) el.style.display = interaktif ? 'none' : ''; });
-    $f('jenis').closest('.form-grid').querySelectorAll(':scope > .field').forEach(function (el) { el.style.display = interaktif && !el.contains($f('jenis')) ? 'none' : ''; });
-    form.querySelectorAll('.aksi-form > :not(a)').forEach(function (el) { if (el.id !== 'b-hapus' && el.id !== 'pilih-dok') el.style.display = interaktif ? 'none' : ''; });
+    // Materi Interaktif hanya butuh identitas singkat dan link; isian lain disembunyikan.
+    form.querySelectorAll('section.bagian-form').forEach(function (el, i) { if (i > 0 && !el.closest('#blok-interaktif')) el.style.display = interaktif ? 'none' : ''; });
+    const tampil = ['jenis', 'judul', 'mapel', 'kelas', 'materi'];
+    $f('jenis').closest('.form-grid').querySelectorAll(':scope > .field').forEach(function (el) {
+      el.style.display = interaktif && !tampil.some(function (k) { return el.contains($f(k)); }) ? 'none' : '';
+      el.querySelectorAll('label > span[aria-hidden]').forEach(function (b) { b.hidden = interaktif && !el.contains($f('jenis')); });
+    });
+    ['b-tayang', 'b-pratinjau', 'b-cetak', 'b-pdf'].forEach(function (k) { root.querySelector('#' + k).style.display = interaktif ? 'none' : ''; });
     root.querySelector('#judul-bagian').textContent = (NAMA_BAGIAN_MEDIA[jenis] || 'Bagian') + ' media';
     root.querySelector('#teks-tambah').textContent = 'Tambah ' + (NAMA_BAGIAN_MEDIA[jenis] || 'bagian').toLowerCase();
     root.querySelector('#petunjuk-isi').textContent = PETUNJUK_ISI_MEDIA[jenis] || '';
@@ -223,6 +233,20 @@ async function editorMedia(root, param, rpmAwal) {
     pilih.style.display = jenis === 'Kuis' ? '' : 'none';
     daftar.gambar();
   }
+  const pilihanLink = function () { return form.querySelector('input[name="pilihan_link"]:checked').value; };
+  function perbaruiLink() {
+    const sendiri = pilihanLink() === 'sendiri';
+    const url = sendiri ? tautanAman($f('tautan').value) : LINK_RUANG_EDUKASI;
+    root.querySelector('#w-tautan').hidden = !sendiri;
+    const a = root.querySelector('#b-buka-link');
+    if (url) a.href = url; else a.removeAttribute('href');
+    a.hidden = !url;
+    if (url) { root.querySelector('#g-tautan').hidden = true; $f('tautan').setAttribute('aria-invalid', 'false'); }
+    a.querySelector('span').textContent = sendiri ? 'Buka link saya' : 'Masuk Ruang Web Edukatif';
+  }
+  form.addEventListener('input', perbaruiLink);
+  form.addEventListener('change', perbaruiLink);
+  perbaruiLink();
   $f('jenis').addEventListener('change', perbaruiJenis);
   perbaruiJenis();
 
@@ -249,6 +273,11 @@ async function editorMedia(root, param, rpmAwal) {
     o.status = $f('status').value;
     o.bagian = daftar.ambil().map(salinBagianMedia)
       .filter(function (b) { return b.judul || b.isi; });
+    if (o.jenis === 'Materi Interaktif') {
+      o.pilihan_link = pilihanLink();
+      o.tautan = o.pilihan_link === 'sendiri' ? (tautanAman($f('tautan').value) || $f('tautan').value.trim()) : '';
+      o.status = 'Final';
+    }
     return o;
   }
   function tampilGalat(peta) {
@@ -267,6 +296,13 @@ async function editorMedia(root, param, rpmAwal) {
     return g;
   }
   function validasi(o) {
+    const interaktif = o.jenis === 'Materi Interaktif';
+    const salahLink = interaktif && o.pilihan_link === 'sendiri' && !tautanAman(o.tautan);
+    const gl = root.querySelector('#g-tautan');
+    gl.textContent = salahLink ? 'Isi link yang benar, misalnya https://contoh.com/materi' : '';
+    gl.hidden = !salahLink;
+    $f('tautan').setAttribute('aria-invalid', salahLink ? 'true' : 'false');
+    if (interaktif) return salahLink ? { tautan: gl.textContent } : {};
     const g = wajibDasar(o);
     const tp = /^(\d{4})\/(\d{4})$/.exec(o.tahun_pelajaran);
     if (o.tahun_pelajaran && (!tp || Number(tp[2]) !== Number(tp[1]) + 1)) g.tahun_pelajaran = 'Gunakan format 2026/2027.';
@@ -283,12 +319,14 @@ async function editorMedia(root, param, rpmAwal) {
     const g = validasi(o);
     tampilGalat(g);
     if (Object.keys(g).length) {
-      toast(g.pengantar || 'Periksa kembali isian yang ditandai.', 'galat');
+      toast(g.tautan || g.pengantar || 'Periksa kembali isian yang ditandai.', 'galat');
       const pertama = root.querySelector('[aria-invalid="true"]');
       if (pertama) { pertama.scrollIntoView({ block: 'center' }); pertama.focus(); }
       return false;
     }
-    if (!o.judul) { o.judul = ('Media ' + o.jenis + ' ' + o.mapel + ' Kelas ' + o.kelas + ' - ' + o.materi).slice(0, 200); $f('judul').value = o.judul; }
+    if (!o.judul) { o.judul = (o.jenis === 'Materi Interaktif'
+      ? [o.jenis, o.mapel, o.kelas ? 'Kelas ' + o.kelas : '', o.materi ? '- ' + o.materi : ''].filter(Boolean).join(' ')
+      : 'Media ' + o.jenis + ' ' + o.mapel + ' Kelas ' + o.kelas + ' - ' + o.materi).slice(0, 200); $f('judul').value = o.judul; }
     if (!o.fase) { o.fase = FASE_DARI_KELAS[o.kelas] || ''; $f('fase').value = o.fase; }
     const isi = Object.assign({ versi: 1 }, o);
     KOLOM_MEDIA.forEach(function (k) { delete isi[k]; });
