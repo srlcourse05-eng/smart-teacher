@@ -111,6 +111,7 @@ async function halamanSiswa(root) {
     '<section class="kartu bagian-form"><div class="kartu-isi"><div class="form-grid"><div class="field"><label for="ds-kelas">Kelas</label><select class="pilih" id="ds-kelas">' + opsiKelasKs(kelas) + '</select></div></div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">' + tombolKs('ds-template', 'btn-garis', 'file-down', 'Unduh template Excel') + tombolKs('ds-impor', 'btn-garis', 'upload', 'Impor Excel') + tombolKs('ds-ekspor', 'btn-garis', 'download', 'Ekspor Excel') +
     tombolKs('ds-pratinjau', 'btn-garis', 'eye', 'Pratinjau') + tombolKs('ds-cetak', 'btn-garis', 'printer', 'Cetak') + tombolKs('ds-kartu', 'btn-garis', 'scan-barcode', 'Cetak kartu barcode') + '<input type="file" id="ds-berkas" accept=".xlsx" hidden></div>' +
+    '<label style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><input type="checkbox" id="ds-garis"> Kartu juga memuat barcode garis (untuk alat scanner 1D)</label>' +
     '<p class="hint" id="ds-jumlah"></p><div style="overflow:auto;max-height:65vh"><table style="border-collapse:collapse;width:max-content"><thead><tr style="text-align:left"><th style="padding:4px">No.</th>' +
     KOLOM_SISWA.map(function (k, i) { return '<th style="padding:4px;white-space:nowrap">' + k[1] + (i > 7 && k[0] !== 'penghasilan' ? ' <span class="opsional">(ortu)</span>' : '') + '</th>'; }).join('') + '<th></th></tr></thead><tbody id="ds-isi"></tbody></table></div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">' + tombolKs('ds-tambah', 'btn-garis', 'plus', 'Tambah siswa') + tombolKs('ds-simpan', 'btn-utama', 'save', 'Simpan') + '</div></div></section>';
@@ -205,7 +206,7 @@ async function halamanSiswa(root) {
     if (perluKelas()) return;
     if (dirty || terisi().some(function (x) { return !x.id; })) { toast('Simpan data siswa terlebih dahulu.', 'galat'); return; }
     if (!terisi().length) { toast('Belum ada data siswa.', 'galat'); return; }
-    pratinjauDokumen('Kartu Barcode Siswa', htmlKartuSiswa(kelas, terisi(), s));
+    pratinjauDokumen('Kartu Barcode Siswa', htmlKartuSiswa(kelas, terisi(), s, { garis: $('garis').checked }));
   });
   await muat();
 }
