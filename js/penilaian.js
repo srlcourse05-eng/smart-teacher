@@ -221,7 +221,7 @@ async function halamanNilai(root) {
   let pilihBab = '', jenis = 't';
 
   function daftarMapel() {
-    const d = kelas ? mapelFase(faseKelas(kelas)).map(namaMapelCp) : [];
+    const d = kelas ? (CP_ASLI ? CP_ASLI[faseKelas(kelas)].mapel : mapelFase(faseKelas(kelas))).map(namaMapelCp) : [];
     return DAFTAR_MAPEL.filter(function (m) { return d.indexOf(m) >= 0; });
   }
   function isiMapel() {
@@ -234,7 +234,7 @@ async function halamanNilai(root) {
       return '<button type="button" class="btn ' + (tab === t[0] ? 'btn-utama' : 'btn-garis') + '" data-tab="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + '</button>';
     }).join('');
   }
-  const tombolSimpan = function () { return '<p style="margin:12px 0 0"><button type="button" class="btn btn-utama" data-aksi="simpan">' + ikon('save') + ' Simpan nilai</button></p>'; };
+  const tombolSimpan = function () { return '<p style="margin:12px 0 0"><button type="button" class="btn btn-utama" data-aksi="simpan">' + ikon('save') + ' Simpan nilai</button> <button type="button" class="btn btn-garis" data-aksi="kosongkan" style="color:var(--merah-700)">' + ikon('trash-2') + ' Hapus nilai di layar ini</button></p>'; };
 
   function gambarInput() {
     const babs = babDipakai();
@@ -378,6 +378,15 @@ async function halamanNilai(root) {
   $('isi').addEventListener('click', async function (e) {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.aksi === 'kosongkan') {
+      if (!(await konfirmasi({ judul: 'Hapus nilai?', pesan: 'Semua nilai yang tampil di tabel ini dikosongkan. Berlaku setelah Anda menekan Simpan.', ya: 'Kosongkan', bahaya: true }))) return;
+      $('isi').querySelectorAll('input[inputmode="numeric"]').forEach(function (x) {
+        if (!x.value) return;
+        x.value = '';
+        x.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      return;
+    }
     if (b.dataset.aksi === 'simpan') {
       if (!adaKotor()) { toast('Belum ada perubahan.', 'info'); return; }
       if (Array.from($('isi').querySelectorAll('input[inputmode="numeric"]')).some(function (x) { return !sahNilai(x.value.trim()); })) { toast('Nilai harus angka bulat 0 sampai 100.', 'galat'); return; }
@@ -563,7 +572,7 @@ async function halamanNilaiKoku(root) {
           return tdL('<select class="pilih" data-d="' + esc(d) + '" aria-label="' + esc(d + ' ' + x.nama) + '" style="width:136px"><option value=""></option>' + PREDIKAT_KOKU.map(function (z) { return '<option' + ((v.n || {})[d] === z[0] ? ' selected' : '') + '>' + z[0] + '</option>'; }).join('') + '</select>');
         }).join('') + tdL('<textarea class="textarea" data-ket rows="2" maxlength="400" style="width:320px" aria-label="Deskripsi ' + esc(x.nama) + '">' + esc(v.ket !== undefined ? v.ket : deskripsiKoku(v.n || {}, t.dimensi, p)) + '</textarea>') + '</tr>';
       }).join('')) +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn btn-utama" data-aksi="simpan">' + ikon('save') + ' Simpan</button><button type="button" class="btn btn-garis" data-aksi="tema">' + ikon('printer') + ' Cetak penilaian tema</button>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn btn-utama" data-aksi="simpan">' + ikon('save') + ' Simpan</button><button type="button" class="btn btn-garis" data-aksi="kosongkan" style="color:var(--merah-700)">' + ikon('trash-2') + ' Hapus penilaian tema ini</button><button type="button" class="btn btn-garis" data-aksi="tema">' + ikon('printer') + ' Cetak penilaian tema</button>' +
       '<button type="button" class="btn btn-garis" data-aksi="rekap">' + ikon('printer') + ' Cetak rekap semester</button>' +
       '<button type="button" class="btn btn-garis" data-aksi="xl-tema">' + ikon('download') + ' Excel penilaian tema</button><button type="button" class="btn btn-garis" data-aksi="xl-rekap">' + ikon('download') + ' Excel rekap semester</button></div></div></section>';
     w.innerHTML = h;
@@ -653,6 +662,10 @@ async function halamanNilaiKoku(root) {
       dirty = true; gambar(); return;
     }
     const o = { kelas: kelas, tahun: tahun, semester: semester, s: s, tanggal: $('tanggal').value };
+    if (b.dataset.aksi === 'kosongkan') {
+      if (!(await konfirmasi({ judul: 'Hapus penilaian tema?', pesan: 'Semua penilaian tema ' + t.tema + ' dikosongkan. Berlaku setelah Anda menekan Simpan.', ya: 'Kosongkan', bahaya: true }))) return;
+      isi = {}; dirty = true; gambar(); return;
+    }
     if (b.dataset.aksi === 'simpan') {
       const kirim = {};
       kirim[bagianTema(t)] = isi;

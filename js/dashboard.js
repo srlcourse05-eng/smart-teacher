@@ -90,6 +90,7 @@ Halaman.dashboard = {
       (lengkap ? '' : '<div class="hero-tip"><span>Identitas guru dan sekolah belum lengkap.</span><button type="button" class="btn btn-kecil" style="background:#fcd34d;color:#1e3a8a" data-ke="pengaturan">Lengkapi di Pengaturan</button></div>') +
       '</section>' +
       '<div class="grid-stat">' + kartuStat + '</div>' +
+      '<div id="ringkasan"></div>' +
       '<section class="bagian"><h3>Aksi cepat</h3><div class="aksi-cepat">' + aksi + '</div></section>' +
       '<div class="dua-kolom"><div>' +
       '<section class="kartu"><div class="kartu-kepala"><h3>Dokumen terbaru</h3><a href="#/arsip" class="kecil">Lihat arsip</a></div>' + terbaru + '</section>' +
@@ -100,6 +101,7 @@ Halaman.dashboard = {
       '<span class="cabang"><span class="langkah warna-lkm">LKM</span><span class="langkah warna-media">Media</span><span class="langkah warna-asesmen">Asesmen</span></span>' +
       '<span class="panah">' + ikon('arrow-right') + '</span><span class="langkah warna-jurnal">Jurnal</span><span class="panah">' + ikon('arrow-right') + '</span><span class="langkah warna-laporan">Laporan</span></div></section></div></div>';
 
+    pasangRingkasan(root.querySelector('#ringkasan'));
     const kal = root.querySelector('#kalender');
     kal.innerHTML = htmlKalender(data.bulan, data.jurnalBulan, data.hariIni);
     let bulanTampil = data.bulan;
@@ -114,10 +116,11 @@ Halaman.dashboard = {
         muatIkon();
       } catch (err) { toast(err.message, 'galat'); }
     });
-    root.addEventListener('click', function (e) {
+    // onclick (bukan addEventListener) agar tidak menumpuk setiap dashboard digambar ulang.
+    root.onclick = function (e) {
       const t = e.target.closest('[data-ke]');
       if (t) navigasi(t.dataset.ke);
-    });
+    };
     muatIkon();
   }
 };

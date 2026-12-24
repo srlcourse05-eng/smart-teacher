@@ -21,6 +21,8 @@ const MENU = [
   { kunci: 'nilai', label: 'Penilaian Intrakurikuler', ikon: 'clipboard-check' },
   { kunci: 'nilaikoku', label: 'Penilaian Kokurikuler', ikon: 'award' },
   { kunci: 'laporan', label: 'Laporan Pembelajaran', ikon: 'chart-column' },
+  { kunci: 'laporankoku', label: 'Laporan Kokurikuler', ikon: 'sprout' },
+  { kunci: 'laporanhadir', label: 'Laporan Kehadiran Siswa', ikon: 'calendar-check' },
   { kunci: 'arsip', label: 'Arsip Dokumen', ikon: 'archive' },
   { kunci: 'pengaturan', label: 'Pengaturan', ikon: 'settings' }
 ];
@@ -31,7 +33,8 @@ const GRUP_MENU = [
   { nama: 'Intrakurikuler', ikon: 'book-open', isi: ['rpm', 'lkm', 'media', 'asesmen', 'jurnal'] },
   { nama: 'Kokurikuler', ikon: 'sprout', isi: ['kokurikuler', 'rpmkoku', 'jurnalkoku'] },
   { nama: 'Kesiswaan', ikon: 'users', isi: ['siswa', 'absensi'] },
-  { nama: 'Penilaian', ikon: 'chart-column', isi: ['nilai', 'nilaikoku'] }
+  { nama: 'Penilaian', ikon: 'chart-column', isi: ['nilai', 'nilaikoku'] },
+  { nama: 'Laporan', ikon: 'file-down', isi: ['laporan', 'laporankoku', 'laporanhadir'] }
 ];
 
 function bukaGrup(el, buka) {
