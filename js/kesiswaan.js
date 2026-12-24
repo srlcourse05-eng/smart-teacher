@@ -110,7 +110,7 @@ async function halamanSiswa(root) {
   root.innerHTML = '<div class="judul-halaman"><div><h1>Data Siswa</h1><p>Isi langsung di tabel atau impor dari Excel, lalu klik Simpan.</p></div></div>' +
     '<section class="kartu bagian-form"><div class="kartu-isi"><div class="form-grid"><div class="field"><label for="ds-kelas">Kelas</label><select class="pilih" id="ds-kelas">' + opsiKelasKs(kelas) + '</select></div></div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">' + tombolKs('ds-template', 'btn-garis', 'file-down', 'Unduh template Excel') + tombolKs('ds-impor', 'btn-garis', 'upload', 'Impor Excel') + tombolKs('ds-ekspor', 'btn-garis', 'download', 'Ekspor Excel') +
-    tombolKs('ds-pratinjau', 'btn-garis', 'eye', 'Pratinjau') + tombolKs('ds-cetak', 'btn-garis', 'printer', 'Cetak') + '<input type="file" id="ds-berkas" accept=".xlsx" hidden></div>' +
+    tombolKs('ds-pratinjau', 'btn-garis', 'eye', 'Pratinjau') + tombolKs('ds-cetak', 'btn-garis', 'printer', 'Cetak') + tombolKs('ds-kartu', 'btn-garis', 'scan-barcode', 'Cetak kartu barcode') + '<input type="file" id="ds-berkas" accept=".xlsx" hidden></div>' +
     '<p class="hint" id="ds-jumlah"></p><div style="overflow:auto;max-height:65vh"><table style="border-collapse:collapse;width:max-content"><thead><tr style="text-align:left"><th style="padding:4px">No.</th>' +
     KOLOM_SISWA.map(function (k, i) { return '<th style="padding:4px;white-space:nowrap">' + k[1] + (i > 7 && k[0] !== 'penghasilan' ? ' <span class="opsional">(ortu)</span>' : '') + '</th>'; }).join('') + '<th></th></tr></thead><tbody id="ds-isi"></tbody></table></div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">' + tombolKs('ds-tambah', 'btn-garis', 'plus', 'Tambah siswa') + tombolKs('ds-simpan', 'btn-utama', 'save', 'Simpan') + '</div></div></section>';
@@ -201,6 +201,12 @@ async function halamanSiswa(root) {
   };
   $('pratinjau').addEventListener('click', function () { const h = dok(); if (h) pratinjauDokumen('Data Siswa', h); });
   $('cetak').addEventListener('click', function () { const h = dok(); if (h) cetakHtml(h); });
+  $('kartu').addEventListener('click', function () {
+    if (perluKelas()) return;
+    if (dirty || terisi().some(function (x) { return !x.id; })) { toast('Simpan data siswa terlebih dahulu.', 'galat'); return; }
+    if (!terisi().length) { toast('Belum ada data siswa.', 'galat'); return; }
+    pratinjauDokumen('Kartu Barcode Siswa', htmlKartuSiswa(kelas, terisi(), s));
+  });
   await muat();
 }
 
@@ -239,13 +245,13 @@ function htmlAbsensi(kelas, bulan, siswa, hari, s) {
 
 async function halamanAbsensi(root) {
   const s = Aplikasi.pengaturan || {};
-  let hariIni = isoKs(new Date()), tanggal = hariIni, kelas = kelasTerakhirKs(), siswa = [], hari = {}, isi = {}, libur = false, dirty = false, muatan = 0;
+  let hariIni = isoKs(new Date()), tanggal = hariIni, kelas = kelasTerakhirKs(), siswa = [], hari = {}, isi = {}, libur = false, dirty = false, muatan = 0, pindai = null, kunciPindai = '', tunda = 0;
   Aplikasi.tahan = function () { return dirty; };
   root.innerHTML = '<div class="judul-halaman"><div><h1>Absensi Siswa</h1><p>Hari ini <strong id="ab-hariini"></strong> · <span id="ab-jam"></span></p></div></div>' +
     '<section class="kartu bagian-form"><div class="kartu-isi"><div class="form-grid">' +
     '<div class="field"><label for="ab-kelas">Kelas</label><select class="pilih" id="ab-kelas">' + opsiKelasKs(kelas) + '</select></div>' +
     '<div class="field"><label for="ab-tanggal">Tanggal</label><input class="input" type="date" id="ab-tanggal" value="' + tanggal + '"></div></div>' +
-    '<div id="ab-isi" style="margin-top:12px"></div></div></section>' +
+    '<div id="ab-pindai" style="margin-top:12px"></div><div id="ab-isi" style="margin-top:12px"></div></div></section>' +
     '<section class="kartu bagian-form"><div class="kartu-isi"><h2 style="margin:0 0 4px">Rekap bulanan</h2><p class="hint" id="ab-rekap"></p><div style="display:flex;flex-wrap:wrap;gap:8px">' +
     tombolKs('ab-pratinjau', 'btn-garis', 'eye', 'Pratinjau rekap') + tombolKs('ab-cetak', 'btn-utama', 'printer', 'Cetak / Simpan PDF') + '</div></div></section>';
   const $ = function (k) { return root.querySelector('#ab-' + k); };
@@ -278,7 +284,8 @@ async function halamanAbsensi(root) {
     } else if (besok) {
       h += '<p>Tanggal ini belum tiba, jadi kehadiran belum bisa diisi. Anda tetap bisa menandainya sebagai libur.</p>';
     } else {
-      h += '<p style="margin:0 0 8px"><button type="button" class="btn btn-garis btn-kecil" id="ab-semua">Semua hadir</button> <span id="ab-hitung" class="hint"></span></p>' +
+      h += '<p style="margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button type="button" class="btn btn-garis btn-kecil" id="ab-semua">Semua hadir</button>' +
+        (siswa.some(function (x) { return !isi[x.id]; }) ? '<button type="button" class="btn btn-garis btn-kecil" id="ab-sisa">Yang belum ditandai = Alpa</button>' : '') + '<span id="ab-hitung" class="hint"></span></p>' +
         siswa.map(function (x, i) {
           return '<div data-id="' + esc(x.id) + '" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid #e2e8f0"><span>' + (i + 1) + '. ' + esc(x.nama) + '</span><span role="group" aria-label="Kehadiran ' + esc(x.nama) + '" style="display:flex;gap:4px">' +
             STATUS_KS.map(function (st) {
@@ -291,10 +298,50 @@ async function halamanAbsensi(root) {
     wadah.innerHTML = h;
     hitung();
     muatIkon();
+    aturPemindai();
+  }
+  // Pemindaian hanya untuk hari ini, hari masuk. Panelnya terpisah agar kamera tidak mati saat daftar digambar ulang.
+  function aturPemindai() {
+    const boleh = !!(kelas && siswa.length && tanggal === hariIni && !mingguKs(tanggal) && !libur);
+    const kunci = boleh ? kelas + '|' + tanggal : '';
+    if (kunci === kunciPindai) return;
+    kunciPindai = kunci;
+    if (pindai) pindai.tutup();
+    pindai = null;
+    $('pindai').innerHTML = '';
+    if (boleh) pindai = pasangPemindai($('pindai'), { mulai: mulaiPindai, kode: terimaKode });
+  }
+  // Saat mulai memindai pada hari yang belum dicatat, semua siswa dikosongkan dulu.
+  function mulaiPindai() {
+    if (hari[tanggal] && !hari[tanggal].libur) return;
+    if (dirty) return;
+    siswa.forEach(function (x) { isi[x.id] = ''; });
+    gambar();
+  }
+  function terimaKode(teks) {
+    const x = cariSiswaKode(siswa, teks);
+    if (!x) return { ok: false, pesan: 'Kartu tidak dikenal di kelas ' + kelas + ': ' + teks };
+    if (isi[x.id] === 'H') return { ok: true, ulang: true, pesan: x.nama + ' sudah tercatat hadir.' };
+    isi[x.id] = 'H'; dirty = true;
+    gambar();
+    clearTimeout(tunda);
+    tunda = setTimeout(simpanOtomatis, 2500);
+    return { ok: true, pesan: x.nama + ' — Hadir' };
+  }
+  // Hasil pindai disimpan sendiri, beberapa detik setelah kartu terakhir.
+  async function simpanOtomatis() {
+    const k = kelas, t = tanggal, kirim = {};
+    siswa.forEach(function (x) { if (isi[x.id]) kirim[x.id] = isi[x.id]; });
+    const h = await Api.panggil('absenSimpan', { kelas: k, tanggal: t, libur: '', isi: kirim });
+    if (!h.ok) { toast('Belum tersimpan: ' + h.pesan + ' Klik "Simpan absensi".', 'galat'); return; }
+    if (k !== kelas || t !== tanggal) return;
+    hari[t] = { libur: '', isi: kirim };
+    dirty = siswa.some(function (x) { return (isi[x.id] || '') !== (kirim[x.id] || ''); });
   }
   function hitung() {
     const el = $('hitung');
-    if (el) el.textContent = STATUS_KS.map(function (st) { return st[1] + ' ' + siswa.filter(function (x) { return isi[x.id] === st[0]; }).length; }).join(' · ');
+    const kosong = siswa.filter(function (x) { return !isi[x.id]; }).length;
+    if (el) el.textContent = STATUS_KS.map(function (st) { return st[1] + ' ' + siswa.filter(function (x) { return isi[x.id] === st[0]; }).length; }).join(' · ') + (kosong ? ' · Belum ' + kosong : '');
   }
   function siapkanHari() {
     const x = hari[tanggal];
@@ -309,6 +356,9 @@ async function halamanAbsensi(root) {
     gambar();
   }
   async function muat() {
+    clearTimeout(tunda);
+    kunciPindai = '-'; if (pindai) pindai.tutup();
+    pindai = null; $('pindai').innerHTML = '';
     tanggal = $('tanggal').value || hariIni;
     $('tanggal').value = tanggal;
     const n = ++muatan;
@@ -346,6 +396,7 @@ async function halamanAbsensi(root) {
       });
       hitung(); return;
     }
+    if (b.id === 'ab-sisa') { siswa.forEach(function (x) { if (!isi[x.id]) isi[x.id] = 'A'; }); dirty = true; gambar(); return; }
     if (b.id === 'ab-semua') { siswa.forEach(function (x) { isi[x.id] = 'H'; }); dirty = true; gambar(); return; }
     if (b.id === 'ab-simpan') {
       const alasan = String(isi._libur || '').trim();
