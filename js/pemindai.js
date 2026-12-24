@@ -31,7 +31,7 @@ function svgKartu(x, kelas, semua, s, opsi) {
     if (!kata.length) return teksPas(978, y + 70, 46, 482, a, 'font-weight="bold" fill="#0b0b0b"');
     return teksPas(978, y + 47, 39, 482, a, 'font-weight="bold" fill="#0b0b0b"') + teksPas(978, y + 91, 39, 482, kata.join(' '), 'font-weight="bold" fill="#0b0b0b"');
   };
-  const logo = s.logo_data || KARTU_ASET.logo;
+  const logo = KARTU_ASET.logo;
   const baris = function (y, label, isi) {
     return '<rect x="611" y="' + y + '" width="872" height="106" rx="30" fill="#cfe2fb"/>' +
       '<text x="640" y="' + (y + 70) + '" font-size="45" font-weight="bold" fill="#06387f">' + label + '</text>' +
@@ -50,7 +50,7 @@ function svgKartu(x, kelas, semua, s, opsi) {
     teksPas(378, 108, 57, 950, String(s.nama_sekolah || 'NAMA SEKOLAH').toUpperCase(), 'font-weight="bold" fill="#fff"') +
     '<text x="858" y="207" font-size="68" font-weight="bold" fill="#06387f" text-anchor="middle" textLength="862" lengthAdjust="spacingAndGlyphs">Kartu Scan Absensi Siswa</text>' +
     '<path stroke="#ffd93b" stroke-width="22" stroke-linecap="round" d="M1374 122L1393 73M1401 148L1440 122M1405 182L1455 190"/>' +
-    '<image href="' + logo + '" x="62" y="38" width="190" height="212" preserveAspectRatio="xMidYMid meet"/>' +
+    '<image href="' + logo + '" x="58" y="30" width="230" height="222" preserveAspectRatio="xMidYMid meet"/>' +
     // QR
     '<rect x="72" y="298" width="508" height="528" rx="34" fill="#fff" stroke="#0d6fc4" stroke-width="10"/>' + qr +
     (opsi.garis ? svgCode128(kode).replace('<svg class="batang"', '<svg x="92" y="718" width="468" height="92"') : '') +
