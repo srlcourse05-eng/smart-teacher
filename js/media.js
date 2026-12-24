@@ -220,7 +220,7 @@ async function editorMedia(root, param, rpmAwal) {
     form.querySelectorAll('section.bagian-form').forEach(function (el, i) { if (i > 0 && !el.closest('#blok-interaktif')) el.style.display = interaktif ? 'none' : ''; });
     const tampil = ['jenis', 'judul', 'mapel', 'kelas', 'materi'];
     $f('jenis').closest('.form-grid').querySelectorAll(':scope > .field').forEach(function (el) {
-      el.style.display = interaktif && !tampil.some(function (k) { return el.contains($f(k)); }) ? 'none' : '';
+      el.style.display = interaktif && !tampil.some(function (k) { return el.contains($f(k)); }) && !el.querySelector('select[aria-label="Ambil dari Pemetaan Materi"]') ? 'none' : '';
       el.querySelectorAll('label > span[aria-hidden]').forEach(function (b) { b.hidden = interaktif && !el.contains($f('jenis')); });
     });
     ['b-tayang', 'b-pratinjau', 'b-cetak', 'b-pdf'].forEach(function (k) { root.querySelector('#' + k).style.display = interaktif ? 'none' : ''; });
