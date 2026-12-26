@@ -54,22 +54,24 @@ function htmlTautanPdf(daftar) {
 function tabelDokumen(items, opsi) {
   opsi = opsi || {};
   const baris = items.map(function (d) {
-    const ui = KATEGORI_UI[d.kategori] || { label: d.kategori };
+    const ui = KATEGORI_UI[d.kategori] || (d.lain && ARSIP_LAIN[d.kategori]) || { label: d.kategori };
     const interaktif = d.kategori === 'media' && d.jenis === 'Materi Interaktif';
     const sub = [d.jenis, d.mapel, d.kelas ? 'Kelas ' + d.kelas : ''].filter(Boolean).join(' · ');
     return '<tr>' +
       (opsi.tampilKategori ? '<td data-label="Jenis"><span class="badge b-' + esc(d.kategori) + '">' + esc(ui.label) + '</span></td>' : '') +
       '<td class="judul-sel"><strong>' + esc(d.judul) + '</strong>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</td>' +
-      '<td data-label="Status">' + badgeStatus(d.status) + '</td>' +
+      '<td data-label="Status">' + (d.lain ? '<span class="badge final">Tersimpan</span>' : badgeStatus(d.status)) + '</td>' +
       '<td data-label="Diperbarui">' + esc(waktuRelatif(d.diperbarui)) + '</td>' +
       '<td class="aksi-sel">' +
       (opsi.pdf ? htmlTautanPdf(opsi.pdf[d.kategori + '|' + d.id]) : '') +
       (interaktif ? '<button type="button" class="btn btn-utama btn-kecil" data-buka-media="' + esc(d.id) + '" title="Buka link materi">' + ikon('external-link') + ' Buka link</button>' : '') +
       (opsi.cetak && !interaktif ? '<button type="button" class="btn-ikon" data-cetak="1" data-kat="' + esc(d.kategori) + '" data-id="' + esc(d.id) + '" title="Pratinjau dan cetak" aria-label="Pratinjau dan cetak">' + ikon('printer') + '</button>' : '') +
-      (BISA_EDIT[d.kategori] ? '<a class="btn-ikon" href="#/' + esc(d.kategori) + '/' + encodeURIComponent(d.id) + '" title="Edit" aria-label="Edit">' + ikon('pencil') + '</a>' : '') +
-      '<button type="button" class="btn-ikon" data-aksi="lihat" data-kat="' + esc(d.kategori) + '" data-id="' + esc(d.id) + '" title="Lihat detail" aria-label="Lihat detail">' + ikon('eye') + '</button>' +
+      (BISA_EDIT[d.kategori] || d.lain ? '<a class="btn-ikon" href="#/' + esc(d.kategori) + '/' + encodeURIComponent(d.id) + '" title="Edit" aria-label="Edit">' + ikon('pencil') + '</a>' : '') +
+      (d.lain
+        ? '<button type="button" class="btn-ikon bahaya" data-hapus-lain="' + esc(d.id) + '" data-kat="' + esc(d.kategori) + '" data-judul="' + esc(d.judul) + '" title="Hapus" aria-label="Hapus">' + ikon('trash-2') + '</button>'
+        : '<button type="button" class="btn-ikon" data-aksi="lihat" data-kat="' + esc(d.kategori) + '" data-id="' + esc(d.id) + '" title="Lihat detail" aria-label="Lihat detail">' + ikon('eye') + '</button>' +
       '<button type="button" class="btn-ikon" data-aksi="duplikat" data-kat="' + esc(d.kategori) + '" data-id="' + esc(d.id) + '" title="Gandakan" aria-label="Gandakan">' + ikon('copy') + '</button>' +
-      '<button type="button" class="btn-ikon bahaya" data-aksi="hapus" data-kat="' + esc(d.kategori) + '" data-id="' + esc(d.id) + '" data-judul="' + esc(d.judul) + '" title="Hapus" aria-label="Hapus">' + ikon('trash-2') + '</button>' +
+      '<button type="button" class="btn-ikon bahaya" data-aksi="hapus" data-kat="' + esc(d.kategori) + '" data-id="' + esc(d.id) + '" data-judul="' + esc(d.judul) + '" title="Hapus" aria-label="Hapus">' + ikon('trash-2') + '</button>') +
       '</td></tr>';
   }).join('');
   return '<div class="kartu tabel-bungkus"><table class="tabel"><thead><tr>' +
