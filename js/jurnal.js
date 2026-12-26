@@ -109,6 +109,10 @@ function nilaiKunci_(r, pola) {
 function isiDariRpm_(r, ke) {
   const baru = pertemuanDariRpm_(r);
   const semua = baru.length ? baru : pertemuanLama_(r);
+  // "ke" boleh nomor pertemuan sebenarnya (mis. 3) untuk RPM yang memuat pertemuan 3 dan 4.
+  const urut = daftarNomorRpm(r.nomor_pertemuan).indexOf(ke) + 1 || ke;
+  const nomorAkhir = ke;
+  ke = urut;
   const p = semua[ke - 1] || { materi: '', Memahami: [], Mengaplikasikan: [], Merefleksikan: [] };
   const jumlah = Math.max(semua.length, Number(r.jumlah_pertemuan) || 1);
 
@@ -145,6 +149,7 @@ function isiDariRpm_(r, ke) {
     lingkungan: satuBaris(nilaiKunci_(r, /lingkungan|budaya/i), 160),
     kemitraan: satuBaris(r.kemitraan, 160),
     jumlah_pertemuan: jumlah,
+    pertemuan_ke: nomorAkhir,
     ada_kegiatan: semua.length >= ke
   };
 }
@@ -527,7 +532,7 @@ async function editorJurnal(root, param, rpmAwal) {
       if (jp && !$j('jam_pelajaran').value.trim()) $j('jam_pelajaran').value = jp > 1 ? '1-' + jp : '1';
       tandaiUbah();
       if (!h.ada_kegiatan) toast('RPM ini belum memiliki pengalaman belajar untuk pertemuan ke-' + ke + '. Isi kegiatannya manual atau lengkapi RPM.', 'info');
-      else toast('Terisi dari RPM, pertemuan ke-' + ke + ' dari ' + h.jumlah_pertemuan + '. Periksa sebelum menyimpan.', 'sukses');
+      else toast('Terisi dari RPM, pertemuan ke-' + ke + '. Periksa sebelum menyimpan.', 'sukses');
     } catch (err) { toast(err.message, 'galat'); }
   }
 
@@ -536,7 +541,9 @@ async function editorJurnal(root, param, rpmAwal) {
     try {
       const rid = $j('sumber_id').value;
       const items = (await Api.ambil('list', { kategori: 'jurnal' })).data.items;
-      $j('pertemuan_ke').value = items.filter(function (x) { return x.sumber_id === rid && x.id !== id; }).length + 1;
+      const urut = items.filter(function (x) { return x.sumber_id === rid && x.id !== id; }).length + 1;
+      await muatRpm(rid);
+      $j('pertemuan_ke').value = nomorPertemuanRpm(rpm, urut);
     } catch (e) { /* biarkan angka yang ada */ }
   }
 

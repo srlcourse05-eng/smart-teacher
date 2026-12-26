@@ -107,6 +107,7 @@ const FORM_RPM = [
     { id: 'semester', label: 'Semester', tipe: 'select', pilihan: ['Ganjil', 'Genap'] },
     { id: 'tahun_pelajaran', label: 'Tahun pelajaran', placeholder: '2026/2027' },
     { id: 'jumlah_pertemuan', label: 'Jumlah pertemuan', tipe: 'select', pilihan: ['1', '2', '3', '4'] },
+    { id: 'nomor_pertemuan', label: 'Pertemuan ke-', opsional: true, placeholder: 'Contoh: 3 atau 3, 4', hint: 'Terisi dari Pemetaan Materi; bisa diisi sendiri. Nomor ini yang tercetak pada Pengalaman Pembelajaran.' },
     { id: 'alokasi_waktu', label: 'Alokasi waktu per pertemuan', placeholder: 'Contoh: 3 JP (3 × 35 menit)', hint: 'Tulis dengan pola jumlah × menit agar pembagian waktu kegiatan terisi otomatis.' },
     { id: 'materi', label: 'Bab/Materi', wajib: true, penuh: true, placeholder: 'Contoh: BAB 5 / Sudut', hint: 'Bab ke berapa dan materi bab tersebut. Hanya untuk identitas RPM.' },
     { id: 'topik', label: 'Topik', wajib: true, penuh: true, placeholder: 'Contoh: Luas persegi dan persegi panjang', hint: 'Sub materi yang dipelajari. Menjadi acuan judul, rincian materi, CP/TP, kegiatan, dan asesmen.' },
@@ -166,6 +167,31 @@ const ID_DASAR = ['identifikasi_pengetahuan', 'identifikasi_minat', 'identifikas
 const ID_ASESMEN = ['asesmen_diagnostik', 'asesmen_formatif', 'rubrik_formatif', 'asesmen_sumatif', 'pengayaan', 'remedial', 'refleksi_murid', 'refleksi_guru'];
 const KUNCI_AI_RPM = ['integrasi', 'lingkungan', 'mapel', 'kelas', 'fase', 'semester', 'tahun_pelajaran', 'materi', 'alokasi_waktu', 'jumlah_pertemuan', 'karakteristik_murid', 'model', 'metode', 'cp', 'tp',
   'identifikasi_pengetahuan', 'identifikasi_minat', 'identifikasi_kebutuhan', 'materi_rinci', 'lintas_disiplin', 'digital', 'dl_meaningful', 'dl_joyful', 'dl_mindful', 'mitra', 'mitra_lain'];
+
+// Nomor pertemuan yang tercetak: mengikuti isian "Pertemuan ke-" (mis. "3, 4"); bila kosong, 1, 2, dst.
+function daftarNomorRpm(teks) { return String(teks || '').split(/\D+/).filter(Boolean).map(Number); }
+function nomorPertemuanRpm(d, urutan) {
+  const n = daftarNomorRpm(d.nomor_pertemuan);
+  if (!n.length) return urutan;
+  return urutan <= n.length ? n[urutan - 1] : n[n.length - 1] + (urutan - n.length);
+}
+// RPM yang disimpan sebelum ada isian "Pertemuan ke-": nomornya dicari di Pemetaan Materi menurut topik tiap pertemuan.
+function nomorDariPemetaan(d, semua) {
+  const jml = Math.max(1, Math.min(MAKS_PERTEMUAN, Number(d.jumlah_pertemuan) || 1));
+  const peta = saringPemetaan(semua, d.mapel, d.kelas);
+  const rapi = function (t) { return String(t || '').replace(/^pertemuan\s*\d+\s*:\s*/i, '').trim().toLowerCase(); };
+  const tersimpan = String(d.topik_pertemuan || '').split('\n').filter(Boolean);
+  const hasil = [];
+  for (let i = 1; i <= jml; i++) {
+    const topik = rapi(tersimpan[i - 1] || parsePertemuanRpm(d['pertemuan_' + i]).materi || (jml === 1 ? d.topik : ''));
+    const cocok = topik ? peta.filter(function (r) { return rapi(r.topik) === topik; }) : [];
+    const sebab = cocok.filter(function (r) { return r.bab === d.materi; });
+    const r = sebab[0] || cocok[0];
+    if (!r) return '';
+    hasil.push(r.pertemuan);
+  }
+  return hasil.join(', ');
+}
 
 // Dokumen RPM lama (sebelum susunan baru) tetap bisa dibuka: isi lama dipindahkan ke bagian yang sepadan.
 function migrasiRpmLama(d) {
@@ -385,7 +411,7 @@ function htmlDokumenRpm(d, s) {
         return '<tr>' + sel(i === 0 ? esc(t.nama) : '', i === 0, true) + sel(isi, i === 0) + sel(i === 0 ? esc(t.menit) : '', i === 0, true) + '</tr>';
       }).join('');
     }).join('');
-    return '<h3>Pertemuan ' + no + (jp ? ' (' + esc(jp) + ' JP)' : '') + '</h3>' + (p.materi ? '<p class="materi"><b>Materi: ' + esc(p.materi.replace(/^pertemuan\s*\d+\s*:\s*/i, '')) + '</b></p>' : '') +
+    return '<h3>Pertemuan ' + nomorPertemuanRpm(d, no) + (jp ? ' (' + esc(jp) + ' JP)' : '') + '</h3>' + (p.materi ? '<p class="materi"><b>Materi: ' + esc(p.materi.replace(/^pertemuan\s*\d+\s*:\s*/i, '')) + '</b></p>' : '') +
       '<table class="b keg"><thead><tr><th style="width:18.8%">Tahapan</th><th>Aktivitas Belajar</th><th style="width:13.6%">Alokasi Waktu</th></tr></thead><tbody>' + (rows || '<tr><td colspan="3">-</td></tr>') + '</tbody><tfoot><tr><td></td><td></td><td></td></tr></tfoot></table>';
   };
   let semuaPertemuan = '';
@@ -537,8 +563,13 @@ async function editorRpm(root, param) {
   if (!d.fase && d.kelas) $f('fase').value = FASE_DARI_KELAS[d.kelas] || '';
   function aturPertemuan() {
     const n = Math.min(MAKS_PERTEMUAN, Number($f('jumlah_pertemuan').value) || 1);
-    for (let i = 1; i <= MAKS_PERTEMUAN; i++) root.querySelector('#w-pertemuan_' + i).style.display = i <= n ? '' : 'none';
+    for (let i = 1; i <= MAKS_PERTEMUAN; i++) {
+      const w = root.querySelector('#w-pertemuan_' + i);
+      w.style.display = i <= n ? '' : 'none';
+      w.querySelector('label').textContent = 'Pertemuan ' + nomorPertemuanRpm({ nomor_pertemuan: $f('nomor_pertemuan').value }, i);
+    }
   }
+  $f('nomor_pertemuan').addEventListener('input', aturPertemuan);
   $f('jumlah_pertemuan').addEventListener('change', aturPertemuan);
   if (!$f('jumlah_pertemuan').value) $f('jumlah_pertemuan').value = '1';
   aturPertemuan();
@@ -601,6 +632,7 @@ async function editorRpm(root, param) {
     }
     $f('topik').value = topikPeta.filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ').slice(0, 400);
     $f('jumlah_pertemuan').value = String(pilih.length);
+    $f('nomor_pertemuan').value = pilih.map(function (r) { return r.pertemuan; }).join(', ');
     aturPertemuan();
     topikPeta.forEach(function (t, i) { setMateriPertemuan(i + 1, t); });
     tampilSaran();
@@ -610,7 +642,11 @@ async function editorRpm(root, param) {
   $f('kelas').addEventListener('change', tampilPeta);
   $f('topik').addEventListener('input', function () { topikPeta = []; });
   tampilPeta();
-  muatPemetaan().then(function (x) { semuaPeta = x; }, function (err) { galatPeta = 'Pemetaan belum bisa dimuat: ' + err.message; }).then(tampilPeta);
+  muatPemetaan().then(function (x) {
+    semuaPeta = x;
+    const nomor = id && !$f('nomor_pertemuan').value ? nomorDariPemetaan(d, x) : '';
+    if (nomor) { $f('nomor_pertemuan').value = nomor; aturPertemuan(); if (nomor !== '1') tandaiUbah(); }
+  }, function (err) { galatPeta = 'Pemetaan belum bisa dimuat: ' + err.message; }).then(tampilPeta);
 
   async function simpan() {
     const o = ambilNilai();
